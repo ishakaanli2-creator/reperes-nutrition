@@ -171,8 +171,15 @@ const APPURL=location.origin+location.pathname.replace(/index\.html$/,'');
 const STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const PAL={sed:1.4,mod:1.6,act:1.8,tres:2};
-const ACT=[['sed','Sédentaire'],['mod','Modéré'],['act','Actif'],['tres','Très actif']];
-const ACTD={sed:'Peu de marche, travail assis',mod:'Marche quotidienne ou sport 1 à 3 fois par semaine',act:'Sport 4 à 5 fois par semaine ou travail physique',tres:'Sport intense tous les jours ou travail très physique'};
+const DAILY=[['sit','Plutôt assis','Bureau, école, études, peu de marche'],['stand','Souvent debout','Vente, service, enseignement, marche régulière'],['phys','Travail physique','Chantier, manutention, beaucoup de déplacements']];
+const DBASE={sit:1.4,stand:1.55,phys:1.75};
+const SI=[['low','Légère','Marche rapide, yoga, vélo tranquille'],['mid','Moyenne','Footing, natation, vélo, fitness'],['high','Intense','Course rapide, sports de combat, sports collectifs, musculation intense']];
+const MET={low:3.5,mid:6,high:9};
+const DUR=[[30,'30 min'],[45,'45 min'],[60,'1 h'],[90,'1 h 30'],[120,'2 h']];
+function actOf(p){if(p&&p.daily)return{daily:p.daily,sn:+p.sn||0,sd:+p.sd||60,si:p.si||'mid'};const m={sed:['sit',0,60,'mid'],mod:['sit',2,60,'mid'],act:['sit',4,60,'mid'],tres:['stand',6,90,'high']}[(p&&p.act)||'mod']||['sit',2,60,'mid'];return{daily:m[0],sn:m[1],sd:m[2],si:p&&p.sport?'high':m[3]}}
+const sportH=p=>{const o=actOf(p);return o.sn*o.sd/60};
+const heavy=p=>{const o=actOf(p),hw=sportH(p);return(o.si!=='low'&&hw>=4)||(o.si==='high'&&hw>=3)};
+const waterAdd=p=>Math.round(sportH(p)*.6/7*10)/10;
 
 let S={profiles:[],recipes:[],active:null,set:{font:'inter',z:100,theme:'auto',ac:'vert',lay:'cards',sci:true,ul:true}};
 let V={tab:'home',fiche:null,food:null,edit:null,cat:'vit',q:'',rc:'all',rq:'',rec:null,redit:null,np:null,iq:''};
@@ -189,18 +196,18 @@ const cur=()=>S.profiles.find(p=>p.id===S.active)||S.profiles[0]||null;
 function age(p){if(!p||!p.birth)return null;const[y,m,d]=p.birth.split('-').map(Number);const t=new Date();let a=t.getFullYear()-y;if(t.getMonth()+1<m||(t.getMonth()+1===m&&t.getDate()<d))a--;return a}
 const grp=a=>a==null||a<1?null:a<4?'c1':a<7?'c4':a<11?'c7':a<15?'t11':a<18?'t15':'ad';
 const sit=(p,a)=>p.sex==='F'&&a>=15?(p.sit||'none'):'none';
-function energy(p,a){const w=+p.w,h=+p.h;let b;if(a>=18)b=10*w+6.25*h-5*a+(p.sex==='H'?5:-161);else if(p.sex==='H')b=a<3?59.512*w-30.4:a<10?22.706*w+504.3:17.686*w+658.2;else b=a<3?58.317*w-31.1:a<10?20.315*w+485.9:13.384*w+692.6;let e=b*(PAL[p.act]||1.6);const s=sit(p,a);if(s==='preg')e+=[70,260,500][(+p.tri||1)-1];if(s==='lact')e+=500;return Math.round(e/10)*10}
+function energy(p,a){const w=+p.w,h=+p.h;let b;if(a>=18)b=10*w+6.25*h-5*a+(p.sex==='H'?5:-161);else if(p.sex==='H')b=a<3?59.512*w-30.4:a<10?22.706*w+504.3:17.686*w+658.2;else b=a<3?58.317*w-31.1:a<10?20.315*w+485.9:13.384*w+692.6;const o=actOf(p);let e=b*(DBASE[o.daily]||1.4)+o.sn*o.sd/60*(MET[o.si]-1)*w/7;const s=sit(p,a);if(s==='preg')e+=[70,260,500][(+p.tri||1)-1];if(s==='lact')e+=500;return Math.round(e/10)*10}
 function need(p,k){if(!p)return null;const a=age(p),g=grp(a);if(!g)return null;const s=sit(p,a),F=p.sex==='F'?1:0,x=NK[k];
 if(['ener','prot','gluc','lip','ala','la'].includes(k)){const e=energy(p,a);
 if(k==='ener')return e;
-if(k==='prot'){let r={c1:1,c4:.9,c7:.9,t11:.9,t15:.85,ad:.83}[g];if(g==='ad'&&a>=65)r=1;if(p.sport&&a>=15)r=Math.max(r,1.2);let v=r*p.w;if(s==='preg')v+=[1,9,28][(+p.tri||1)-1];if(s==='lact')v+=19;return v}
+if(k==='prot'){let r={c1:1,c4:.9,c7:.9,t11:.9,t15:.85,ad:.83}[g];if(g==='ad'&&a>=65)r=1;if(heavy(p)&&a>=15)r=Math.max(r,1.2);let v=r*p.w;if(s==='preg')v+=[1,9,28][(+p.tri||1)-1];if(s==='lact')v+=19;return v}
 if(k==='gluc')return[e*.4/4,e*.55/4];if(k==='lip')return[e*.35/9,e*.4/9];if(k==='ala')return e*.01/9;return e*.04/9}
 let v=x.v[s==='preg'&&x.v.preg!=null?'preg':s==='lact'&&x.v.lact!=null?'lact':g];if(Array.isArray(v))v=v[F];
 if(k==='ca'&&g==='ad'&&a<25&&s==='none')v=1000;
 if(k==='fe'&&F&&g==='ad'&&s!=='preg'&&s!=='lact'&&(s==='meno'||a>=55))v=11;
 if(k==='zn'&&g==='ad'&&p.diet&&p.diet!=='omni')v=(F?10.2:14)+(s==='preg'?1.6:s==='lact'?2.9:0);
 if(k==='vitC'&&p.smoke&&a>=15)v+=20;
-if(k==='eau'&&p.sport)v+=.5;
+if(k==='eau')v+=waterAdd(p);
 return v}
 function needTxt(p,k){const v=need(p,k),u=NK[k].u;if(v==null)return'—';return Array.isArray(v)?`${fmt(v[0])} à ${fmt(v[1])} ${u}`:`${fmt(v)} ${u}`}
 function summary(p){const a=age(p);const s=sit(p,a);const sx=a<18?(p.sex==='H'?'Garçon':'Fille'):(p.sex==='H'?'Homme':'Femme');let t=`${sx} · ${a} ans · ${fmt(+p.w)} kg`;if(s==='preg')t+=` · enceinte (${p.tri}${p.tri==1?'er':'e'} trimestre)`;if(s==='lact')t+=' · allaitement';if(s==='meno')t+=' · ménopause';return t}
@@ -221,8 +228,8 @@ if(p.smoke&&a>=15)add('vitC','Le tabac augmente le besoin : 20 mg ont été ajou
 if(p.sun)add('vitD','Tu t’exposes peu au soleil : parle à ton médecin d’une éventuelle supplémentation.');
 if(a>=65)add('vitD','Après 65 ans, la peau fabrique moins de vitamine D.');
 if(a>=65)add('prot','Après 65 ans, le besoin en protéines par kilo augmente pour préserver les muscles.');
-if(p.sport&&a>=15)add('prot','Sport intensif : la valeur est calculée à 1,2 g par kilo de poids.');
-if(p.sport)add('eau','Sport intensif : 0,5 L ajouté. Bois aussi pendant l’effort.');
+if(heavy(p)&&a>=15)add('prot',`Avec ${fmt(sportH(p))} h de sport par semaine, la valeur est calculée à 1,2 g par kilo de poids.`);
+if(waterAdd(p)>0)add('eau',`${fmt(waterAdd(p))} L ajoutés par jour en moyenne pour ton sport. Bois aussi pendant l’effort.`);
 if(s==='preg')add('vitA','Pendant la grossesse, évite le foie et les compléments de vitamine A : un excès est dangereux pour le bébé.');
 if(s==='preg')add('vitB9','Un complément d’acide folique est conseillé dès le projet de grossesse et jusqu’à la fin du 1er trimestre. Ton médecin ou ta sage-femme le prescrit.');
 if(s==='preg'||s==='lact')add('i','Le besoin augmente : demande à ton médecin si un complément d’iode est utile.');
@@ -245,6 +252,7 @@ let hide=false;try{hide=localStorage.getItem('rn-hint')==='1'}catch(e){}
 if(IOS&&!STANDALONE&&!hide)h+=`<div class="card" style="display:flex;gap:12px;align-items:flex-start;border-color:var(--ac)"><img src="apple-touch-icon.png" alt="" width="44" height="44" style="border-radius:10px;flex:none"><div style="flex:1"><b>Installe l’appli sur ton iPhone</b><p class="sm" style="margin:4px 0 0">Touche <i class="ti ti-share-2" aria-hidden="true"></i> Partager en bas de Safari, puis « Sur l’écran d’accueil ».</p></div><button data-a="hidehint" aria-label="Masquer" style="background:none;border:0;min-width:44px;min-height:44px"><i class="ti ti-x" aria-hidden="true"></i></button></div>`;
 const x=MICRO[dayIdx(MICRO.length)];
 h+=`<div class="hero"><p class="lab"><i class="ti ti-sparkles" aria-hidden="true"></i> Nutriment du jour</p><h2>${x.n}</h2><p>${x.r[0]}. ${p?'Ton besoin : <b>'+needTxt(p,x.k)+'</b> par jour.':''}</p><div class="fl">${x.f.filter(f=>f[1]!=null).slice(0,3).map(f=>`<span>${f[0]}</span>`).join('')}</div><button class="btn w" data-a="fiche" data-v="${x.k}">Voir la fiche</button></div>`;
+if(p){const o=actOf(p);h+=`<div class="card" style="display:flex;align-items:center;gap:12px"><div style="flex:1"><b>Sport cette semaine</b><p class="sm mut" style="margin:2px 0 0">${o.sn} séance${o.sn>1?'s':''}${o.sn?' · '+(DUR.find(x=>x[0]===o.sd)||[0,o.sd+' min'])[1]+' · '+(SI.find(x=>x[0]===o.si)||SI[1])[1].toLowerCase():''} · environ ${fmt(need(p,'ener'))} kcal par jour</p></div><button class="btn" data-a="wk" data-v="-1" aria-label="Une séance de moins" style="min-width:44px;padding:0">−</button><button class="btn" data-a="wk" data-v="1" aria-label="Une séance de plus" style="min-width:44px;padding:0">+</button></div>`}
 h+=`<div class="card"><p style="margin:0 0 6px;font-weight:700"><i class="ti ti-bulb" style="color:var(--ac)" aria-hidden="true"></i> Le saviez-vous ?</p><p style="margin:0 0 10px">${FACTS[(dayIdx(FACTS.length)+factN)%FACTS.length]}</p><button class="btn" data-a="fact" style="min-height:40px">Une autre astuce</button></div>`;
 h+=`<h2 class="sec">Explorer</h2><div class="grid">${CATS.map(([k,l,i])=>`<button class="tile" data-a="cat" data-v="${k}"><i class="ti ${i}" aria-hidden="true"></i><b>${l}</b><span class="sm mut">${N.filter(n=>n.c===k).length} repères</span></button>`).join('')}<button class="tile" data-a="tab" data-v="food"><i class="ti ti-search" aria-hidden="true"></i><b>Chercher un aliment</b><span class="sm mut">Ce qu’il apporte</span></button></div>`;
 if(p){const ns=notes(p);const a=age(p);if(a<18)ns.unshift(['',`Valeurs adaptées à un enfant ou un ado de ${a} ans.`]);
@@ -294,18 +302,19 @@ if(S.profiles.length)h+=`<div class="card" style="padding:4px 12px">${S.profiles
 else h+=`<div class="card"><p style="margin:0">Aucun profil pour l’instant. Crée le tien, puis ajoute ceux de ta famille si tu veux.</p></div>`;
 h+=`<button class="btn pri full" data-a="newp"><i class="ti ti-plus" aria-hidden="true"></i>Ajouter un profil</button><p class="foot">Tes profils et tes recettes sont enregistrés sur cet appareil uniquement.</p>`;return h}
 
-const blank=()=>({id:'',name:'',col:'vert',sex:'H',birth:'',w:'',h:'',act:'mod',sit:'none',tri:'2',diet:'omni',gf:false,lf:false,smoke:false,sport:false,sun:false});
+const blank=()=>({id:'',name:'',col:'vert',sex:'H',birth:'',w:'',h:'',daily:'sit',sn:0,sd:60,si:'mid',sit:'none',tri:'2',diet:'omni',gf:false,lf:false,smoke:false,sun:false});
 const chipsF=(f,opts)=>`<div class="chips wrap">${opts.map(([v,l])=>`<button class="chip ${String(draft[f])===String(v)?'on':''}" data-a="d" data-f="${f}" data-v="${v}">${l}</button>`).join('')}</div>`;
 const togF=(f,l,d)=>`<button class="tog ${draft[f]?'on':''}" data-a="dt" data-f="${f}" role="switch" aria-checked="${!!draft[f]}"><span>${l}${d?`<small class="mut" style="display:block;font-size:.8rem">${d}</small>`:''}</span><span class="k"></span></button>`;
 const er=f=>errs[f]?`<span class="err" id="e-${f}">${errs[f]}</span>`:'';
 function vEdit(){const d=draft;const isNew=V.edit==='new';const a=age(d);
 let h=`<h1 class="h1" style="margin-bottom:14px">${isNew?'Nouveau profil':'Modifier le profil'}</h1>`;
-h+=`<h2 class="sec" style="margin-top:6px">Identité</h2><div class="card"><label class="f">Prénom<input type="text" data-f="name" id="f-name" value="${esc(d.name)}" maxlength="30" placeholder="Issa">${er('name')}</label><p class="sm mut" style="margin:0 0 6px">Couleur</p><div class="chips wrap">${Object.keys(ACC).map(c=>`<button class="sw ${d.col===c?'on':''}" style="background:${ACC[c]}" data-a="d" data-f="col" data-v="${c}" aria-label="${ACN[c]}"></button>`).join('')}</div><p class="sm mut" style="margin:6px 0 6px">Sexe</p>${chipsF('sex',[['H','Homme'],['F','Femme']])}<label class="f" style="margin:0">Date de naissance<input type="date" data-f="birth" id="f-birth" value="${esc(d.birth)}">${er('birth')}</label></div>`;
+h+=`<h2 class="sec" style="margin-top:6px">Identité</h2><div class="card"><label class="f">Prénom<input type="text" data-f="name" id="f-name" value="${esc(d.name)}" maxlength="30" placeholder="Ton prénom">${er('name')}</label><p class="sm mut" style="margin:0 0 6px">Couleur</p><div class="chips wrap">${Object.keys(ACC).map(c=>`<button class="sw ${d.col===c?'on':''}" style="background:${ACC[c]}" data-a="d" data-f="col" data-v="${c}" aria-label="${ACN[c]}"></button>`).join('')}</div><p class="sm mut" style="margin:6px 0 6px">Sexe</p>${chipsF('sex',[['H','Homme'],['F','Femme']])}<label class="f" style="margin:0">Date de naissance<input type="date" data-f="birth" id="f-birth" value="${esc(d.birth)}">${er('birth')}</label></div>`;
 h+=`<h2 class="sec">Corps</h2><div class="card"><div class="grid"><label class="f" style="margin:0">Poids (kg)<input type="number" inputmode="decimal" data-f="w" id="f-w" value="${esc(d.w)}" placeholder="70">${er('w')}</label><label class="f" style="margin:0">Taille (cm)<input type="number" inputmode="numeric" data-f="h" id="f-h" value="${esc(d.h)}" placeholder="175">${er('h')}</label></div></div>`;
-h+=`<h2 class="sec">Niveau d’activité</h2><div class="card">${chipsF('act',ACT)}<p class="sm mut" style="margin:0">${ACTD[d.act]}</p></div>`;
+const di=DAILY.find(x=>x[0]===d.daily)||DAILY[0],sx=SI.find(x=>x[0]===d.si)||SI[1];
+h+=`<h2 class="sec">Activité</h2><div class="card"><p class="sm mut" style="margin:0 0 6px">Au quotidien, sans compter le sport</p>${chipsF('daily',DAILY.map(x=>[x[0],x[1]]))}<p class="sm mut" style="margin:0 0 14px">${di[2]}</p><p class="sm mut" style="margin:0 0 6px">Séances de sport par semaine, en moyenne</p><div style="display:flex;align-items:center;gap:12px;margin-bottom:12px"><button class="btn" data-a="dsn" data-v="-1" aria-label="Une séance de moins" style="min-width:44px;padding:0">−</button><b style="min-width:28px;text-align:center;font-size:1.2rem">${+d.sn||0}</b><button class="btn" data-a="dsn" data-v="1" aria-label="Une séance de plus" style="min-width:44px;padding:0">+</button></div>${+d.sn>0?`<p class="sm mut" style="margin:0 0 6px">Durée moyenne d’une séance</p>${chipsF('sd',DUR)}<p class="sm mut" style="margin:0 0 6px">Intensité</p>${chipsF('si',SI.map(x=>[x[0],x[1]]))}<p class="sm mut" style="margin:0 0 10px">${sx[2]}</p>`:''}<p class="sm mut" style="margin:0">Ton rythme change selon les semaines ? Mets ta moyenne ici, puis ajuste le nombre de séances de la semaine depuis l’accueil.</p></div>`;
 if(d.sex==='F'&&(a==null||a>=15)){h+=`<h2 class="sec">Situation particulière</h2><div class="card">${chipsF('sit',[['none','Aucune'],['preg','Enceinte'],['lact','Allaitement'],['meno','Ménopause']])}${d.sit==='preg'?`<p class="sm mut" style="margin:4px 0 6px">Trimestre</p>${chipsF('tri',[['1','1er'],['2','2e'],['3','3e']])}`:''}</div>`}
 h+=`<h2 class="sec">Alimentation</h2><div class="card">${chipsF('diet',[['omni','Omnivore'],['veg','Végétarien'],['vegan','Végétalien']])}${togF('gf','Sans gluten')}${togF('lf','Sans lactose')}</div>`;
-h+=`<h2 class="sec">Mode de vie</h2><div class="card" style="padding:4px 16px">${togF('smoke','Fumeur','Augmente le besoin en vitamine C')}${togF('sport','Sport intensif','Plus de protéines et d’eau')}${togF('sun','Peu de soleil','Attention à la vitamine D')}</div>`;
+h+=`<h2 class="sec">Mode de vie</h2><div class="card" style="padding:4px 16px">${togF('smoke','Fumeur','Augmente le besoin en vitamine C')}${togF('sun','Peu de soleil','Attention à la vitamine D')}</div>`;
 h+=`<button class="btn pri full" data-a="savep">Enregistrer</button>`;
 if(!isNew)h+=`<button class="btn dang full" data-a="delp" style="margin-top:10px">${d._del?'Confirmer la suppression':'Supprimer ce profil'}</button>`;
 return h}
@@ -468,11 +477,13 @@ else if(a==='cat2'){V.cat=v;render()}
 else if(a==='fact'){factN++;render()}
 else if(a==='act'){S.active=v;saveSet();render()}
 else if(a==='newp'){draft=blank();errs={};go({edit:'new',fiche:null,food:null})}
-else if(a==='editp'){const p=S.profiles.find(x=>x.id===v);if(!p)return;draft={...blank(),...p};errs={};go({edit:v})}
+else if(a==='editp'){const p=S.profiles.find(x=>x.id===v);if(!p)return;draft={...blank(),...p,...actOf(p)};errs={};go({edit:v})}
 else if(a==='d'){draft[f]=v;if(f==='sex'&&v==='H')draft.sit='none';draft._del=false;render()}
+else if(a==='dsn'){draft.sn=Math.min(14,Math.max(0,(+draft.sn||0)+(+v)));render()}
+else if(a==='wk'){const p=cur();if(!p)return;Object.assign(p,actOf(p));p.sn=Math.min(14,Math.max(0,p.sn+(+v)));delete p.act;delete p.sport;saveP(p);render()}
 else if(a==='dt'){draft[f]=!draft[f];render()}
 else if(a==='savep'){if(!validate()){render();const k=Object.keys(errs)[0];const el=$('#f-'+k);if(el)el.focus();return}
-const p={...draft};delete p._del;p.name=p.name.trim();p.w=+p.w;p.h=+p.h;if(age(p)<15||p.sex!=='F')p.sit='none';
+const p={...draft};delete p._del;delete p.act;delete p.sport;p.name=p.name.trim();p.w=+p.w;p.h=+p.h;p.sn=+p.sn||0;p.sd=+p.sd||60;if(age(p)<15||p.sex!=='F')p.sit='none';
 if(V.edit==='new'){p.id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);p.created=Date.now();S.profiles.push(p);S.active=p.id}else{const i=S.profiles.findIndex(x=>x.id===p.id);if(i>=0)S.profiles[i]=p}
 saveP(p);saveSet();hist=[];V={...V,tab:V.edit==='new'&&S.profiles.length===1?'home':'prof',edit:null,fiche:null,food:null};render();window.scrollTo(0,0)}
 else if(a==='delp'){if(!draft._del){draft._del=true;render();return}const id=draft.id;S.profiles=S.profiles.filter(x=>x.id!==id);if(S.active===id)S.active=S.profiles[0]?.id||null;delP(id);saveSet();hist=[];V={...V,tab:'prof',edit:null};render()}
