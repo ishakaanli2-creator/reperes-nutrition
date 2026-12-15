@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Undercover</title>
+<meta name="claude:search" content="Jeu d'ambiance Undercover à jouer à plusieurs sur un seul téléphone. Chaque joueur reçoit un mot secret en se passant le téléphone, puis on cherche l'infiltré et Mr. White à voix haute. Choix des catégories de mots (animes, jeux vidéo, sports, nourriture et bien d'autres), options de fin de manche (Fin de partie, vote à voix haute ou anonyme) et scores. Style blanc et orange.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Undercover">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#2B2522;--mut:#7A706A;--or:#D85A30;--or2:#B5451D;--lt:#FDEEE6;--sf:#F6F3F1;--ln:#E9E2DD;--red:#D23C3C}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font:16px/1.5 'Outfit',system-ui,-apple-system,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-user-select:none;user-select:none}
+main{max-width:540px;margin:0 auto;padding:14px 16px 130px}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;min-height:44px;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid #F3B49C;outline-offset:2px}
+input,textarea{font:inherit;font-size:16px;color:var(--ink);-webkit-user-select:text;user-select:text}
+.ti{line-height:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{display:flex;align-items:center;gap:10px;margin:4px 0 16px}
+.logo{width:44px;height:44px;border-radius:14px;background:var(--or);color:#fff;display:grid;place-items:center;font-size:26px;flex:none}
+.top h1{font-size:30px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.5px;flex:1}
+.quit{background:var(--sf);border-radius:12px;padding:0 14px;font-size:14px;color:var(--mut)}
+.card{background:var(--sf);border-radius:20px;padding:16px;margin-bottom:14px}
+.card h2{font-size:19px;margin:0 0 10px;font-weight:600;display:flex;align-items:center;gap:8px}
+.card h2 .ti{color:var(--or);font-size:22px}
+.hint{font-size:14px;color:var(--mut);margin:0 0 10px}
+details.card>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;min-height:30px}
+details.card>summary::-webkit-details-marker{display:none}
+details.card>summary h2{margin:0}
+details.card>summary .chev{font-size:22px;color:var(--mut);transition:transform .2s}
+details[open].card>summary .chev{transform:rotate(180deg)}
+details[open].card>summary{margin-bottom:12px}
+.add{display:flex;gap:8px;margin-bottom:10px}
+.add input{flex:1;height:48px;border:1.5px solid var(--ln);border-radius:14px;padding:0 14px;background:#fff}
+.add input:focus{border-color:var(--or);outline:none}
+.add button{width:48px;height:48px;border-radius:14px;background:var(--or);color:#fff;font-size:24px;display:grid;place-items:center}
+.pl{display:flex;align-items:center;gap:4px;background:#fff;border-radius:14px;padding:2px 4px 2px 14px;margin-bottom:6px;border:1px solid var(--ln)}
+.pl span{flex:1;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl small{color:var(--mut);margin-right:4px}
+.ib{width:40px;min-height:40px;border-radius:10px;display:grid;place-items:center;font-size:20px;color:var(--mut)}
+.ib.x{color:var(--red)}
+.err{color:var(--red);font-size:14px;margin:6px 0 0}
+.rr{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#fff;border-radius:14px;padding:8px 8px 8px 14px;margin-bottom:6px;border:1px solid var(--ln)}
+.rr b{font-weight:600;display:block}
+.rr i.d{font-style:normal;font-size:13px;color:var(--mut);display:block;line-height:1.3}
+.step{display:flex;align-items:center;gap:6px;flex:none}
+.step button{width:42px;height:42px;border-radius:12px;background:var(--lt);color:var(--or2);font-size:22px;display:grid;place-items:center}
+.step output{min-width:22px;text-align:center;font-weight:700;font-size:18px}
+.auto{font-weight:700;font-size:18px;padding-right:10px;color:var(--or2)}
+.tg{width:56px;height:32px;min-height:32px;border-radius:20px;background:var(--ln);position:relative;flex:none;transition:background .2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .2s}
+.tg.on{background:var(--or)}
+.tg.on::after{left:27px}
+</style>
+<main id="app"><p class="hint">Chargement…</p></main>
+<style>
+.tp{display:flex;align-items:center;gap:12px;border-radius:16px;padding:12px 14px;margin-bottom:12px;border:2px solid var(--ln);background:#fff}
+.tp.on{border-color:var(--or);background:var(--lt)}
+.tp .ti{font-size:28px;color:var(--or)}
+.tp b{display:block;font-weight:600}
+.tp i.d{font-style:normal;font-size:13px;color:var(--mut);display:block;line-height:1.3}
+.cats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.cat{background:#fff;border:2px solid var(--ln);border-radius:16px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:500;font-size:15px;line-height:1.2;text-align:center}
+.cat .ti{font-size:26px;color:var(--or)}
+.cat.on{background:var(--or);border-color:var(--or);color:#fff}
+.cat.on .ti{color:#fff}
+.cat small{font-size:12px;opacity:.75;font-weight:400}
+.cust{margin-top:12px}
+textarea{width:100%;min-height:120px;border:1.5px solid var(--ln);border-radius:14px;padding:12px;background:#fff;resize:vertical;margin-top:8px}
+.op{background:#fff;border-radius:16px;padding:14px;margin-bottom:10px;border:1px solid var(--ln)}
+.op b{display:flex;gap:8px;align-items:center;font-weight:600}
+.op b .ti{color:var(--or);font-size:20px}
+.op p{margin:4px 0 10px;font-size:14px;color:var(--mut);line-height:1.35}
+.seg{display:flex;flex-direction:column;gap:6px}
+.seg.h{flex-direction:row}
+.seg button{border-radius:12px;background:var(--sf);border:2px solid transparent;padding:8px 12px;text-align:left;flex:1}
+.seg.h button{text-align:center;font-weight:500}
+.seg button.on{border-color:var(--or);background:var(--lt);color:var(--or2)}
+.seg button b{display:block;font-weight:600;color:var(--ink)}
+.seg button.on b{color:var(--or2)}
+.seg button i.d{font-style:normal;font-size:13px;color:var(--mut);display:block;line-height:1.3}
+.sc{display:flex;justify-content:space-between;padding:8px 2px;border-bottom:1px solid var(--ln);font-weight:500}
+.sc:last-child{border:0}
+.sc em{font-style:normal;color:var(--or2);font-weight:700}
+.dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#fff 30%)}
+.dock>div{max-width:540px;margin:0 auto}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;background:var(--or);color:#fff;border-radius:16px;padding:14px 18px;font-weight:600;font-size:18px;min-height:56px}
+.btn:active{background:var(--or2)}
+.btn.g{background:var(--sf);color:var(--ink)}
+.btn.w{background:#fff;color:var(--or2);border:2px solid var(--or)}
+.btn+.btn{margin-top:10px}
+</style>
+<style>
+.stage{min-height:62vh;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:6px}
+.lbl{color:var(--mut);font-size:17px;margin:0}
+.big{font-size:44px;font-weight:700;line-height:1.05;margin:2px 0 14px;letter-spacing:-.5px;overflow-wrap:anywhere}
+.word{background:var(--lt);border-radius:24px;padding:30px 16px;margin:10px 0 18px}
+.word .w{font-size:42px;font-weight:700;color:var(--or2);line-height:1.1;overflow-wrap:anywhere}
+.word.white{background:var(--ink);color:#fff}
+.word.white .w{color:#fff}
+.spr{background:#fff;border:2px dashed var(--or);border-radius:16px;padding:12px;margin:0 0 16px;font-size:15px;text-align:left}
+.spr b{color:var(--or2)}
+.ord{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 18px}
+.ord span{background:var(--sf);border-radius:20px;padding:6px 12px;font-size:15px;font-weight:500}
+.ord span.f{background:var(--or);color:#fff}
+.ord span.gh{opacity:.6}
+.mic{width:76px;height:76px;border-radius:50%;background:var(--lt);color:var(--or);display:grid;place-items:center;font-size:40px;margin:0 auto 10px}
+.vl{display:flex;flex-direction:column;gap:8px;margin:10px 0 16px}
+.vl button{background:var(--sf);border-radius:16px;padding:12px 16px;font-size:18px;font-weight:500;text-align:left;display:flex;justify-content:space-between;align-items:center;min-height:54px}
+.vl button:active{background:var(--lt)}
+.vl button em{font-style:normal;color:var(--or2);font-weight:700}
+.note{background:var(--sf);border-radius:14px;padding:10px 14px;font-size:15px;margin:0 0 14px}
+.rb{display:inline-block;border-radius:20px;padding:6px 16px;font-weight:700;font-size:22px;margin:4px auto 12px}
+.rb.civil{background:var(--sf)}
+.rb.under{background:var(--lt);color:var(--or2)}
+.rb.white{background:var(--ink);color:#fff}
+.gin{width:100%;height:54px;border:2px solid var(--ln);border-radius:16px;padding:0 16px;font-size:18px;text-align:center;margin-bottom:10px}
+.gin:focus{border-color:var(--or);outline:none}
+.ban{background:var(--or);color:#fff;border-radius:22px;padding:18px;text-align:center;margin-bottom:14px}
+.ban .ti{font-size:34px}
+.ban b{display:block;font-size:26px;line-height:1.1;margin-top:4px}
+.ban small{font-size:15px;opacity:.9}
+.grp{border-radius:18px;padding:14px 16px;margin-bottom:10px;background:var(--sf)}
+.grp.under{background:var(--lt)}
+.grp.white{background:var(--ink);color:#fff}
+.grp h3{margin:0;font-size:14px;font-weight:500;opacity:.8}
+.grp .gw{font-size:24px;font-weight:700;margin:0 0 6px}
+.grp.under .gw{color:var(--or2)}
+.grp ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.grp li{background:rgba(255,255,255,.75);color:var(--ink);border-radius:20px;padding:4px 12px;font-weight:500}
+.grp.white li{background:rgba(255,255,255,.15);color:#fff}
+.grp li.out{text-decoration:line-through;opacity:.65}
+.grp li em{font-style:normal;font-size:12px;color:var(--or2);margin-left:4px}
+.wins{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.wins button{background:var(--sf);border-radius:14px;font-weight:600;padding:8px 4px;line-height:1.2}
+.qb{background:var(--lt);border-radius:16px;padding:12px;margin-bottom:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qb span{flex:1 1 140px;font-weight:500}
+.qb button{border-radius:12px;padding:0 16px;font-weight:600;background:#fff}
+.qb button.y{background:var(--or);color:#fff}
+.inst{display:flex;gap:12px;align-items:flex-start;border:2px solid var(--or);background:#fff;border-radius:18px;padding:12px;margin-bottom:14px}
+.inst img{width:44px;height:44px;border-radius:11px;flex:none}
+.inst p{margin:2px 0 0;font-size:14px;color:var(--mut);line-height:1.35}
+</style>
+<script>
+{
+const CATS=[
+{k:'nourriture',n:'Nourriture',i:'ti-burger',w:'Pizza/Quiche|Frites/Chips|Croissant/Pain au chocolat|Hamburger/Sandwich|Pâtes/Riz|Fraise/Framboise|Pomme/Poire|Citron/Orange|Fromage/Beurre|Crêpe/Gaufre|Sushi/Maki|Chocolat/Caramel|Glace/Sorbet|Tomate/Poivron|Carotte/Navet|Kebab/Tacos|Couscous/Paella|Poulet/Dinde|Banane/Mangue|Gâteau/Tarte|Miel/Confiture|Yaourt/Crème dessert|Nuggets/Cordon bleu|Popcorn/Barbe à papa'},
+{k:'boissons',n:'Boissons',i:'ti-cup',w:'Café/Thé|Coca/Pepsi|Jus d\'orange/Jus de pomme|Eau gazeuse/Eau plate|Lait/Chocolat chaud|Smoothie/Milkshake|Limonade/Sirop|Ice Tea/Oasis|Champagne/Cidre|Vin/Bière|Red Bull/Monster|Cappuccino/Latte|Mojito/Piña colada|Diabolo/Panaché|Fanta/Sprite|Tisane/Bouillon|Bubble tea/Frappuccino'},
+{k:'animaux',n:'Animaux',i:'ti-paw',w:'Chat/Chien|Lion/Tigre|Loup/Renard|Dauphin/Requin|Aigle/Faucon|Cheval/Âne|Vache/Chèvre|Lapin/Hamster|Souris/Rat|Grenouille/Crapaud|Abeille/Guêpe|Papillon/Libellule|Serpent/Lézard|Pingouin/Manchot|Crocodile/Alligator|Singe/Gorille|Ours/Panda|Hibou/Chouette|Tortue/Escargot|Poule/Canard|Girafe/Zèbre|Éléphant/Rhinocéros|Baleine/Orque|Perroquet/Pigeon'},
+{k:'maison',n:'Maison',i:'ti-home',w:'Lit/Canapé|Cuisine/Salle de bain|Douche/Baignoire|Frigo/Congélateur|Four/Micro-ondes|Table/Bureau|Chaise/Tabouret|Fenêtre/Porte|Lampe/Bougie|Oreiller/Couette|Tapis/Paillasson|Garage/Cave|Grenier/Balcon|Escalier/Ascenseur|Rideau/Volet|Miroir/Vitre|Toit/Cheminée|Jardin/Terrasse|Aspirateur/Balai|Lave-linge/Lave-vaisselle'},
+{k:'objets',n:'Objets',i:'ti-armchair',w:'Stylo/Crayon|Ciseaux/Couteau|Parapluie/Imperméable|Montre/Bracelet|Lunettes/Lentilles|Clé/Cadenas|Sac à dos/Valise|Bouteille/Gourde|Brosse à dents/Dentifrice|Peigne/Brosse|Briquet/Allumette|Marteau/Tournevis|Cahier/Livre|Gomme/Taille-crayon|Tasse/Verre|Fourchette/Cuillère|Ballon/Frisbee|Portefeuille/Porte-monnaie|Télécommande/Manette'},
+{k:'sports',n:'Sports',i:'ti-ball-football',w:'Football/Rugby|Tennis/Badminton|Basket/Handball|Judo/Karaté|Boxe/MMA|Natation/Plongée|Ski/Snowboard|Vélo/Trottinette|Course/Marathon|Golf/Mini-golf|Surf/Skate|Volley/Water-polo|Escalade/Randonnée|Ping-pong/Squash|Danse/Gymnastique|Hockey/Patinage|Équitation/Polo|Musculation/CrossFit|Lutte/Sumo|Coupe du monde/Ligue des champions'},
+{k:'metiers',n:'Métiers',i:'ti-briefcase',w:'Médecin/Infirmier|Pompier/Policier|Professeur/Directeur|Boulanger/Pâtissier|Cuisinier/Serveur|Pilote/Hôtesse de l\'air|Avocat/Juge|Plombier/Électricien|Coiffeur/Esthéticienne|Vétérinaire/Dentiste|Facteur/Livreur|Architecte/Maçon|Journaliste/Photographe|Chanteur/Acteur|Caissier/Vendeur|Agriculteur/Jardinier|Mécanicien/Chauffeur|Youtubeur/Streamer|Astronaute/Pilote de chasse'},
+{k:'pays',n:'Pays et villes',i:'ti-world',w:'France/Belgique|Espagne/Portugal|Italie/Grèce|Paris/Lyon|Marseille/Nice|Maroc/Algérie|Japon/Chine|Inde/Pakistan|Brésil/Argentine|États-Unis/Canada|New York/Los Angeles|Londres/Dublin|Allemagne/Autriche|Suisse/Luxembourg|Mexique/Colombie|Égypte/Tunisie|Suède/Norvège|Dubaï/Qatar|Tokyo/Séoul|Australie/Nouvelle-Zélande|Sénégal/Côte d\'Ivoire|Bordeaux/Toulouse'},
+{k:'nature',n:'Nature',i:'ti-plant',w:'Montagne/Colline|Mer/Océan|Lac/Rivière|Forêt/Jungle|Désert/Savane|Plage/Île|Soleil/Lune|Étoile/Planète|Pluie/Neige|Orage/Tempête|Arbre/Buisson|Rose/Tulipe|Volcan/Geyser|Cascade/Fontaine|Nuage/Brouillard|Arc-en-ciel/Aurore boréale|Grotte/Falaise|Sable/Gravier|Été/Printemps'},
+{k:'transports',n:'Transports',i:'ti-car',w:'Voiture/Moto|Bus/Tram|Train/Métro|Avion/Hélicoptère|Bateau/Sous-marin|Vélo/Scooter|Taxi/Uber|Fusée/Satellite|Camion/Camionnette|TGV/RER|Ambulance/Camion de pompiers|Péniche/Paquebot|Montgolfière/Parachute|Trottinette/Hoverboard|Tracteur/Moissonneuse|Jet-ski/Kayak|Téléphérique/Télésiège'},
+{k:'vetements',n:'Vêtements',i:'ti-shirt',w:'Jean/Jogging|Pull/Sweat|T-shirt/Débardeur|Baskets/Chaussures|Casquette/Bonnet|Écharpe/Foulard|Manteau/Doudoune|Robe/Jupe|Chemise/Polo|Short/Bermuda|Chaussettes/Collants|Pyjama/Peignoir|Gants/Moufles|Cravate/Nœud papillon|Sandales/Tongs|Bottes/Bottines|Ceinture/Bretelles|Maillot de bain/Combinaison'},
+{k:'films',n:'Films et séries',i:'ti-movie',w:'Titanic/Avatar|Harry Potter/Le Seigneur des anneaux|Star Wars/Star Trek|Le Roi Lion/Le Livre de la jungle|Fast and Furious/Mission impossible|Stranger Things/Mercredi|Breaking Bad/Narcos|La Casa de papel/Lupin|Game of Thrones/House of the Dragon|Friends/How I Met Your Mother|Squid Game/Alice in Borderland|Intouchables/Bienvenue chez les Ch\'tis|Jurassic Park/King Kong|Le Parrain/Scarface|Shrek/L\'Âge de glace|Astérix/Kaamelott|Prison Break/La Ligne verte|Netflix/Disney+|Spider-Man/Batman|Peaky Blinders/The Witcher'},
+{k:'musique',n:'Musique',i:'ti-music',w:'Guitare/Basse|Piano/Synthé|Batterie/Percussions|Violon/Violoncelle|Rap/R\'n\'B|Rock/Metal|Jazz/Blues|Concert/Festival|Micro/Enceinte|Casque/Écouteurs|Chanteur/Rappeur|Spotify/Deezer|Trompette/Saxophone|Flûte/Harmonica|Karaoké/Blind test|Clip/Album|DJ/Producteur|Reggae/Dancehall'},
+{k:'jeux',n:'Jeux vidéo',i:'ti-device-gamepad-2',w:'Minecraft/Roblox|Fortnite/Apex Legends|Mario/Sonic|Call of Duty/Battlefield|EA FC/PES|GTA/Red Dead Redemption|Pokémon/Digimon|League of Legends/Dota|PlayStation/Xbox|Nintendo Switch/Game Boy|Valorant/Counter-Strike|Among Us/Loup-garou|Tetris/Pac-Man|Clash Royale/Clash of Clans|Brawl Stars/Subway Surfers|Mario Kart/Rocket League|Les Sims/Animal Crossing|Street Fighter/Tekken|Elden Ring/Dark Souls|Zelda/Final Fantasy|Overwatch/Team Fortress'},
+{k:'animes',n:'Animes et mangas',i:'ti-sword',w:'Luffy/Zoro|Naruto/Sasuke|Goku/Vegeta|Kakashi/Jiraiya|One Piece/Naruto|Dragon Ball/Hunter x Hunter|Tanjiro/Zenitsu|Itadori/Megumi|Gojo/Sukuna|Deku/Bakugo|All Might/Endeavor|Eren/Livaï|Mikasa/Armin|Light/L|Gon/Kirua|Ichigo/Rukia|Saitama/Genos|Sanji/Ace|Itachi/Madara|Shanks/Barbe Blanche|Freezer/Cell|Death Note/Tokyo Ghoul|Chainsaw Man/Jujutsu Kaisen|Solo Leveling/Blue Lock|Sangoku/Sangohan|Akatsuki/Brigade fantôme|Rasengan/Chidori|Kamehameha/Final Flash|Sharingan/Byakugan|Ryuk/Rem|Spy x Family/Haikyuu|Demon Slayer/L\'Attaque des Titans|Nezuko/Shinobu|Pikachu/Évoli'},
+{k:'dessins',n:'Dessins animés',i:'ti-palette',w:'Bob l\'éponge/Patrick|Tom/Jerry|Mickey/Donald|Les Simpson/Futurama|Scooby-Doo/Snoopy|Peppa Pig/Tchoupi|Shrek/L\'Âne|Elsa/Anna|Woody/Buzz l\'Éclair|Nemo/Dory|Simba/Nala|Aladdin/Jasmine|Ladybug/Chat Noir|Oggy/Zig et Sharko|Titeuf/Ducobu|Les Schtroumpfs/Les Minions|Tintin/Milou|Stitch/Lilo|Raiponce/Cendrillon|Garfield/Grosminet'},
+{k:'heros',n:'Super-héros',i:'ti-bolt',w:'Batman/Superman|Spider-Man/Iron Man|Hulk/Thor|Captain America/Wonder Woman|Wolverine/Deadpool|Black Panther/Doctor Strange|Flash/Aquaman|Joker/Harley Quinn|Thanos/Loki|Venom/Carnage|Marvel/DC|X-Men/Avengers|Catwoman/Batgirl|Cape/Masque|Super force/Super vitesse|Invisibilité/Téléportation|Bouclier/Marteau'},
+{k:'marques',n:'Marques',i:'ti-tag',w:'Nike/Adidas|Apple/Samsung|McDonald\'s/Burger King|Netflix/YouTube|Instagram/TikTok|Snapchat/WhatsApp|Lacoste/Ralph Lauren|Puma/Reebok|Zara/H&M|Ikea/Conforama|Ferrari/Lamborghini|Renault/Peugeot|Tesla/BMW|Carrefour/Leclerc|Nutella/Kinder|KFC/Five Guys|Gucci/Louis Vuitton|Lego/Playmobil|Amazon/Shein'},
+{k:'youtube',n:'Youtubeurs et streamers',i:'ti-brand-youtube',w:'Squeezie/Cyprien|Inoxtag/Michou|Amixem/Joyca|Gotaga/Kameto|Mister V/Norman|Tibo InShape/Juju Fitcats|ZeratoR/Ponce|MrBeast/PewDiePie|Twitch/YouTube|Live/Vidéo|Abonné/Like|Short/Clip|Kick/Dailymotion|Léna Situations/EnjoyPhoenix|Domingo/Locklear|Donation/Abonnement'},
+{k:'mytho',n:'Mythologie et fantastique',i:'ti-crown',w:'Zeus/Poséidon|Hadès/Arès|Athéna/Aphrodite|Hercule/Achille|Thor/Odin|Loki/Fenrir|Méduse/Hydre|Pégase/Licorne|Dragon/Phénix|Sirène/Nymphe|Minotaure/Centaure|Cyclope/Titan|Olympe/Asgard|Anubis/Râ|Vampire/Loup-garou|Elfe/Nain|Sorcière/Magicien|Excalibur/Mjöllnir|Atlantide/Eldorado|Zombie/Fantôme'},
+{k:'ecole',n:'École',i:'ti-school',w:'Cahier/Classeur|Prof/Surveillant|Récré/Cantine|Maths/Physique|Histoire/Géographie|Anglais/Espagnol|Contrôle/Examen|Bac/Brevet|Collège/Lycée|Tableau/Écran|Trousse/Cartable|Devoirs/Exposé|Vacances/Week-end|Bulletin/Carnet de liaison|Bibliothèque/CDI|Université/École de commerce|Cours/TD|Sortie scolaire/Voyage scolaire'},
+{k:'techno',n:'Technologie',i:'ti-cpu',w:'iPhone/Android|Ordinateur/Tablette|Clavier/Souris|Wi-Fi/Bluetooth|Google/Wikipédia|Robot/Drone|Imprimante/Scanner|Clé USB/Disque dur|Écran/Projecteur|Chargeur/Batterie|Appli/Site web|Mot de passe/Code PIN|Selfie/Photo|Emoji/Sticker|IA/Algorithme|Casque VR/Lunettes 3D|Console/PC|Message vocal/Appel vidéo|Alarme/Réveil'},
+{k:'fetes',n:'Fêtes',i:'ti-confetti',w:'Noël/Nouvel An|Anniversaire/Mariage|Halloween/Carnaval|Ramadan/Aïd|Pâques/Chandeleur|Saint-Valentin/Fête des mères|Sapin/Guirlande|Cadeau/Surprise|Gâteau/Bougies|Feu d\'artifice/Pétard|Déguisement/Masque|Barbecue/Pique-nique|Soirée/Boîte de nuit|Fête de la musique/Festival|Père Noël/Lutin|Ballon/Confettis|Galette des rois/Bûche de Noël|Vacances/Voyage'},
+{k:'corps',n:'Corps humain',i:'ti-heart',w:'Main/Pied|Bras/Jambe|Œil/Oreille|Nez/Bouche|Dent/Langue|Cœur/Poumon|Cheveux/Barbe|Genou/Coude|Doigt/Orteil|Épaule/Hanche|Cerveau/Crâne|Peau/Os|Ventre/Dos|Sourcil/Cil|Cou/Nuque|Ongle/Griffe|Muscle/Tendon'},
+{k:'concepts',n:'Concepts',i:'ti-bulb',w:'Amour/Amitié|Peur/Stress|Joie/Fierté|Rêve/Cauchemar|Vérité/Mensonge|Chance/Destin|Passé/Futur|Liberté/Paix|Colère/Jalousie|Courage/Force|Silence/Calme|Temps/Âge|Richesse/Gloire|Secret/Mystère|Paresse/Fatigue|Souvenir/Nostalgie|Honte/Gêne|Espoir/Patience'}
+];
+const TOUT='Plage/Piscine|Chat/Chien|Pizza/Burger|Soleil/Lune|Voiture/Moto|Café/Thé|Noël/Anniversaire|Football/Basket|Mer/Lac|Pomme/Poire|Lit/Canapé|Avion/Train|Médecin/Infirmier|Neige/Pluie|Téléphone/Ordinateur|Chocolat/Bonbon|Livre/Film|Paris/Londres|Glace/Gâteau|École/Travail|Montre/Bracelet|Lion/Tigre|Guitare/Piano|Jean/Jogging|Forêt/Montagne|Frites/Chips|Mariage/Fête|Douche/Bain|Cinéma/Théâtre|Fraise/Cerise|Pompier/Policier|Vélo/Trottinette|Été/Hiver|Bus/Métro|Lunettes/Casquette|Coca/Fanta|Chaise/Tabouret|Requin/Dauphin|Crêpe/Gaufre|Château/Palais|Fourchette/Cuillère|Musée/Zoo|Sac à dos/Valise|Hôpital/Pharmacie|Ballon/Raquette|Peinture/Dessin|Boulanger/Boucher|Miel/Confiture|Lampe/Bougie|Oreiller/Couverture';
+const SP={fantome:{n:'Fantôme',d:'Une fois éliminé, il continue de parler (mais ne vote plus).'},garde:{n:'Garde du corps',d:'Une fois dans la partie, il peut se révéler pour sauver un joueur qui va être éliminé.'}};
+const KEY='undercover-issa-v1';
+const DEF={players:[],u:1,w:0,sp:{fantome:false,garde:false},cats:[],custom:'',useCustom:false,o:{end:'fin',whiteFirst:'non',knows:'non',pts:'oui'},scores:{}};
+let C;
+try{C=Object.assign(structuredClone(DEF),JSON.parse(localStorage.getItem(KEY)||'{}'));C.o=Object.assign({},DEF.o,C.o);C.sp=Object.assign({},DEF.sp,C.sp)}catch(e){C=structuredClone(DEF)}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(C))}catch(e){}};
+let V='home',G=null,T={},used=new Set();
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/g,'');
+const parse=s=>s.split('|').map(p=>p.split('/').map(x=>x.trim())).filter(p=>p.length===2&&p[0]&&p[1]);
+const parseCustom=()=>C.custom.split('\n').map(l=>l.split(/\s*[\/;,]\s*/).map(x=>x.trim())).filter(p=>p.length===2&&p[0]&&p[1]);
+const spCount=()=>Object.values(C.sp).filter(Boolean).length;
+const civN=()=>C.players.length-C.u-C.w;
+
+function pool(){
+  let p=[];
+  C.cats.forEach(k=>{const c=CATS.find(x=>x.k===k);if(c)p=p.concat(parse(c.w))});
+  if(C.useCustom)p=p.concat(parseCustom());
+  if(!p.length)p=parse(TOUT);
+  return p;
+}
+function err(){
+  const n=C.players.length,imp=C.u+C.w;
+  if(n<3)return 'Ajoute au moins 3 joueurs.';
+  if(imp<1)return 'Il faut au moins 1 infiltré ou 1 Mr. White.';
+  if(n-imp<imp+1)return 'Trop d\'imposteurs : il faut plus de civils que d\'infiltrés et de Mr. White réunis.';
+  if(spCount()>n-imp)return 'Pas assez de civils pour les rôles spéciaux.';
+  if(C.useCustom&&!C.cats.length&&!parseCustom().length)return 'Écris au moins une paire de mots perso, comme « Chat / Chien ».';
+  return '';
+}
+
+function home(){
+  const n=C.players.length,e=err();
+  const tout=!C.cats.length&&!(C.useCustom&&parseCustom().length);
+  const sc=Object.entries(C.scores).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+  const seg=(k,opts,h)=>`<div class="seg${h?' h':''}">${opts.map(([v,b,d])=>`<button data-a="opt" data-v="${k}:${v}" class="${C.o[k]===v?'on':''}">${h?b:`<b>${b}</b><i class="d">${d}</i>`}</button>`).join('')}</div>`;
+  const st=window.matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const hint=ios&&!st&&!C.hideHint?`<div class="inst"><img src="apple-touch-icon.png" alt=""><div style="flex:1"><b>Installe Undercover sur ton iPhone</b><p>Touche <i class="ti ti-share-2"></i> Partager dans Safari, puis « Sur l'écran d'accueil ».</p></div><button class="ib" data-a="hh" aria-label="Masquer"><i class="ti ti-x"></i></button></div>`:'';
+  return `<div class="top"><div class="logo"><i class="ti ti-spy"></i></div><h1>Undercover</h1></div>${hint}
+  <section class="card"><h2><i class="ti ti-users"></i>Joueurs <span style="color:var(--mut);font-weight:400;font-size:15px">(${n})</span></h2>
+   <form class="add" id="addf"><input id="pn" maxlength="20" placeholder="Nom du joueur" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Ajouter le joueur"><i class="ti ti-plus"></i></button></form>
+   ${T.perr?`<p class="err">${esc(T.perr)}</p>`:''}
+   ${C.players.map((p,i)=>`<div class="pl"><small>${i+1}.</small><span>${esc(p)}</span><button class="ib" data-a="up" data-v="${i}" aria-label="Monter"><i class="ti ti-chevron-up"></i></button><button class="ib" data-a="dn" data-v="${i}" aria-label="Descendre"><i class="ti ti-chevron-down"></i></button><button class="ib x" data-a="rm" data-v="${i}" aria-label="Retirer ${esc(p)}"><i class="ti ti-x"></i></button></div>`).join('')}
+   ${n?'':'<p class="hint" style="margin:0">Ajoute les joueurs dans l\'ordre où vous êtes assis.</p>'}
+  </section>
+  <section class="card"><h2><i class="ti ti-mask"></i>Rôles</h2>
+   <div class="rr"><div><b>Civils</b><i class="d">Ont tous le même mot</i></div><span class="auto">${Math.max(0,civN())}</span></div>
+   <div class="rr"><div><b>Infiltrés</b><i class="d">Ont un mot proche, différent des civils</i></div><div class="step"><button data-a="u-" aria-label="Moins d'infiltrés">−</button><output>${C.u}</output><button data-a="u+" aria-label="Plus d'infiltrés">+</button></div></div>
+   <div class="rr"><div><b>Mr. White</b><i class="d">N'a aucun mot : il doit bluffer</i></div><div class="step"><button data-a="w-" aria-label="Moins de Mr. White">−</button><output>${C.w}</output><button data-a="w+" aria-label="Plus de Mr. White">+</button></div></div>
+   <p class="hint" style="margin:12px 0 6px;font-weight:600;color:var(--ink)">Rôles spéciaux <span style="font-weight:400;color:var(--mut)">(facultatif, donnés à des civils)</span></p>
+   ${Object.entries(SP).map(([k,s])=>`<div class="rr"><div><b>${s.n}</b><i class="d">${s.d}</i></div><button class="tg${C.sp[k]?' on':''}" data-a="sp" data-v="${k}" role="switch" aria-checked="${C.sp[k]}" aria-label="${s.n}"></button></div>`).join('')}
+  </section>
+  <details class="card" ${T.oW?'open':''} id="dw"><summary><h2><i class="ti ti-cards"></i>Mots</h2><i class="ti ti-chevron-down chev"></i></summary>
+   <div class="tp${tout?' on':''}"><i class="ti ti-users-group"></i><div><b>Tout public${tout?' · activé':''}</b><i class="d">Utilisé quand tu ne coches aucune catégorie : des mots simples que tout le monde connaît.</i></div></div>
+   <p class="hint">Ou choisis une ou plusieurs catégories :</p>
+   <div class="cats">${CATS.map(c=>`<button class="cat${C.cats.includes(c.k)?' on':''}" data-a="cat" data-v="${c.k}" aria-pressed="${C.cats.includes(c.k)}"><i class="ti ${c.i}"></i>${c.n}<small>${parse(c.w).length} paires</small></button>`).join('')}</div>
+   <div class="cust"><div class="rr"><div><b>Mes propres mots</b><i class="d">Une paire par ligne : mot des civils / mot de l'infiltré</i></div><button class="tg${C.useCustom?' on':''}" data-a="cust" role="switch" aria-checked="${C.useCustom}" aria-label="Mes propres mots"></button></div>
+   ${C.useCustom?`<textarea id="ct" placeholder="Chat / Chien&#10;Luffy / Zoro">${esc(C.custom)}</textarea>`:''}</div>
+  </details>
+  <details class="card" ${T.oO?'open':''} id="do"><summary><h2><i class="ti ti-adjustments"></i>Options</h2><i class="ti ti-chevron-down chev"></i></summary>
+   <div class="op"><b><i class="ti ti-flag"></i>Comment finir la manche ?</b><p>Ce qui se passe une fois que tout le monde a vu son mot.</p>
+    ${seg('end',[['fin','Fin de partie','Tout se fait à voix haute. Un seul bouton à la fin montre qui était qui.'],['voix','Vote à voix haute','Vous votez à l\'oral, puis vous touchez le joueur éliminé dans l\'appli.'],['anonyme','Vote anonyme','Chacun vote en secret en se passant le téléphone.']])}</div>
+   <div class="op"><b><i class="ti ti-microphone"></i>Mr. White peut-il parler en premier ?</b><p>Sans mot, il est presque sûr de se faire griller s'il commence.</p>${seg('whiteFirst',[['oui','Oui'],['non','Non']],1)}</div>
+   <div class="op"><b><i class="ti ti-eye"></i>L'infiltré sait-il qu'il est infiltré ?</b><p>Non : il croit être un civil, c'est plus dur pour lui et plus drôle.</p>${seg('knows',[['oui','Oui'],['non','Non']],1)}</div>
+   <div class="op"><b><i class="ti ti-trophy"></i>Compter les points</b><p>Civils gagnants : 2 pts chacun · Infiltré gagnant : 10 pts · Mr. White gagnant : 6 pts.</p>${seg('pts',[['oui','Oui'],['non','Non']],1)}</div>
+  </details>
+  ${sc.length?`<section class="card"><h2><i class="ti ti-trophy"></i>Scores</h2>${sc.map(([k,v])=>`<div class="sc"><span>${esc(k)}</span><em>${v} pts</em></div>`).join('')}
+   ${T.rs?`<div class="qb" style="margin:10px 0 0"><span>Remettre les scores à zéro ?</span><button data-a="rsN">Non</button><button class="y" data-a="rsY">Oui</button></div>`:`<button class="btn g" style="margin-top:10px;min-height:46px;font-size:15px" data-a="rs"><i class="ti ti-refresh"></i>Remettre à zéro</button>`}</section>`:''}
+  <div class="dock"><div>${T.serr&&e?`<p class="err" style="text-align:center;margin:0 0 8px">${esc(e)}</p>`:''}<button class="btn" data-a="start">Commencer la partie<i class="ti ti-arrow-right"></i></button></div></div>`;
+}
+
+function newGame(){
+  const roles=shuf([...Array(C.u).fill('under'),...Array(C.w).fill('white'),...Array(civN()).fill('civil')]);
+  const P=C.players.map((n,i)=>({n,r:roles[i],sp:null,alive:true,ghost:false}));
+  const civs=shuf(P.filter(p=>p.r==='civil'));
+  Object.keys(SP).forEach(k=>{if(C.sp[k]){const p=civs.pop();if(p)p.sp=k}});
+  const pl=pool();
+  let free=pl.filter(p=>!used.has(p.join('|')));
+  if(!free.length){used.clear();free=pl}
+  const pair=free[rnd(free.length)];used.add(pair.join('|'));
+  const sw=Math.random()<.5;
+  G={P,cw:sw?pair[1]:pair[0],uw:sw?pair[0]:pair[1],i:0,seen:false,start:-1,round:1,gUsed:false,win:null,aw:false,msg:''};
+  T={};V='dist';
+}
+const speaks=p=>p.alive||p.ghost;
+function nextStart(){
+  const n=G.P.length;
+  const ok=p=>speaks(p)&&(C.o.whiteFirst==='oui'||p.r!=='white');
+  let cand=G.P.map((p,i)=>i).filter(i=>ok(G.P[i]));
+  if(!cand.length)cand=G.P.map((p,i)=>i).filter(i=>speaks(G.P[i]));
+  if(G.start<0){G.start=cand[rnd(cand.length)];return}
+  for(let s=1;s<=n;s++){const j=(G.start+s)%n;if(cand.includes(j)){G.start=j;return}}
+}
+function order(){const n=G.P.length,o=[];for(let s=0;s<n;s++){const j=(G.start+s)%n;if(speaks(G.P[j]))o.push(j)}return o}
+const roleName=r=>({civil:'Civil',under:'Infiltré',white:'Mr. White'}[r]);
+const voters=()=>G.P.map((p,i)=>i).filter(i=>G.P[i].alive);
+
+function gtop(){return `<div class="top"><div class="logo"><i class="ti ti-spy"></i></div><h1>Undercover</h1><button class="quit" data-a="q"><i class="ti ti-home"></i> Accueil</button></div>
+ ${T.q?`<div class="qb"><span>Quitter la partie en cours ?</span><button data-a="qN">Non</button><button class="y" data-a="qY">Oui</button></div>`:''}`}
+
+function dist(){
+  const p=G.P[G.i];
+  if(!G.seen)return gtop()+`<div class="stage"><p class="lbl">Joueur ${G.i+1} sur ${G.P.length}</p><p class="lbl">Passe le téléphone à</p><p class="big">${esc(p.n)}</p>
+   <button class="btn" data-a="see"><i class="ti ti-eye"></i>Je suis ${esc(p.n)}, voir mon mot</button></div>`;
+  let card;
+  if(p.r==='white')card=`<div class="word white"><p class="lbl" style="color:#ddd">Tu es</p><div class="w">Mr. White</div><p style="margin:10px 0 0;font-size:15px;color:#ddd">Tu n'as pas de mot. Écoute les autres et fais comme si tu savais.</p></div>`;
+  else if(p.r==='under'&&C.o.knows==='oui')card=`<div class="word"><p class="lbl">Tu es l'infiltré · ton mot</p><div class="w">${esc(G.uw)}</div></div>`;
+  else card=`<div class="word"><p class="lbl">Ton mot</p><div class="w">${esc(p.r==='under'?G.uw:G.cw)}</div></div>`;
+  const sp=p.sp?`<div class="spr">Rôle spécial : <b>${SP[p.sp].n}</b>. ${SP[p.sp].d}</div>`:'';
+  return gtop()+`<div class="stage"><p class="lbl">${esc(p.n)}</p>${card}${sp}<button class="btn" data-a="hide"><i class="ti ti-eye-off"></i>J'ai retenu, cacher</button></div>`;
+}
+function play(){
+  const o=order(),f=G.P[G.start];
+  const out=G.P.filter(p=>!p.alive);
+  const btn=C.o.end==='fin'?`<p class="lbl" style="margin-bottom:14px">Décrivez votre mot chacun votre tour, débattez et votez à voix haute.</p><button class="btn" data-a="fin"><i class="ti ti-flag"></i>Fin de partie</button>`
+   :`<p class="lbl" style="margin-bottom:14px">Chacun dit un mot ou une phrase sur son mot, puis vous votez.</p><button class="btn" data-a="vote"><i class="ti ti-checkbox"></i>Passer au vote</button>`;
+  return gtop()+`<div class="stage">${G.msg?`<p class="note">${esc(G.msg)}</p>`:''}${C.o.end!=='fin'?`<p class="lbl">Tour ${G.round}</p>`:''}<div class="mic"><i class="ti ti-microphone"></i></div><p class="lbl">C'est</p><p class="big" style="margin-bottom:4px">${esc(f.n)}</p><p class="lbl">qui commence</p>
+   <div class="ord">${o.map(j=>`<span class="${j===G.start?'f':''}${G.P[j].ghost?' gh':''}">${esc(G.P[j].n)}${G.P[j].ghost?' (fantôme)':''}</span>`).join('<i class="ti ti-arrow-right" style="align-self:center;color:var(--mut)"></i>')}</div>
+   ${out.length?`<p class="lbl" style="font-size:14px;margin-bottom:12px">Éliminés : ${out.map(p=>esc(p.n)).join(', ')}</p>`:''}${btn}</div>`;
+}
+function vote(){
+  return gtop()+`<div class="stage" style="justify-content:flex-start"><p class="big" style="font-size:32px;margin-top:20px">Qui est éliminé ?</p><p class="lbl">Touchez le joueur que vous avez choisi à voix haute.</p>
+   <div class="vl">${voters().map(i=>`<button data-a="pick" data-v="${i}">${esc(G.P[i].n)}<i class="ti ti-chevron-right"></i></button>`).join('')}</div>
+   <button class="btn g" data-a="back"><i class="ti ti-arrow-left"></i>Retour</button></div>`;
+}
+function avote(){
+  const a=G.av,v=G.P[a.vs[a.k]];
+  if(!a.seen)return gtop()+`<div class="stage"><p class="lbl">Vote ${a.k+1} sur ${a.vs.length}</p><p class="lbl">Passe le téléphone à</p><p class="big">${esc(v.n)}</p><button class="btn" data-a="avsee"><i class="ti ti-lock"></i>Je suis ${esc(v.n)}, voter</button></div>`;
+  return gtop()+`<div class="stage" style="justify-content:flex-start"><p class="big" style="font-size:30px;margin-top:20px">${esc(v.n)}, contre qui votes-tu ?</p><p class="lbl">Ton vote reste secret.</p>
+   <div class="vl">${a.vs.filter(i=>i!==a.vs[a.k]).map(i=>`<button data-a="av" data-v="${i}">${esc(G.P[i].n)}<i class="ti ti-chevron-right"></i></button>`).join('')}</div></div>`;
+}
+function tie(){
+  return gtop()+`<div class="stage" style="justify-content:flex-start"><p class="big" style="font-size:32px;margin-top:20px">Égalité !</p><p class="lbl">${G.tie.map(i=>esc(G.P[i].n)).join(' et ')} ont ${G.tieN} votes chacun. Départagez à voix haute :</p>
+   <div class="vl">${G.tie.map(i=>`<button data-a="pick" data-v="${i}">${esc(G.P[i].n)}<i class="ti ti-chevron-right"></i></button>`).join('')}</div></div>`;
+}
+function conf(){
+  const p=G.P[G.sel];
+  const gi=G.P.findIndex(x=>x.sp==='garde');
+  const canG=gi>=0&&G.P[gi].alive&&!G.gUsed&&gi!==G.sel;
+  const tal=G.tal?`<div class="vl" style="margin-top:0">${Object.entries(G.tal).sort((a,b)=>b[1]-a[1]).map(([i,n])=>`<button tabindex="-1" style="pointer-events:none;min-height:44px;font-size:16px">${esc(G.P[i].n)}<em>${n} vote${n>1?'s':''}</em></button>`).join('')}</div>`:'';
+  return gtop()+`<div class="stage"><p class="lbl">Joueur désigné</p><p class="big">${esc(p.n)}</p>${tal}
+   <button class="btn" data-a="elim"><i class="ti ti-user-x"></i>Éliminer ${esc(p.n)}</button>
+   ${canG?`<button class="btn w" data-a="prot"><i class="ti ti-shield"></i>Le garde du corps le protège</button>`:''}
+   <button class="btn g" data-a="back"><i class="ti ti-arrow-left"></i>Annuler</button></div>`;
+}
+function elim(){
+  const p=G.P[G.sel];
+  let x='';
+  if(p.r==='white'){
+    if(G.wg==='ko')x=`<p class="note">Raté, ce n'était pas le mot des civils.</p><button class="btn" data-a="cont">Continuer la partie<i class="ti ti-arrow-right"></i></button><button class="btn g" data-a="wok" style="font-size:15px">C'était juste une faute, il a trouvé</button>`;
+    else x=`<p class="lbl" style="margin-bottom:10px">Dernière chance : ${esc(p.n)}, devine le mot des civils.</p><form id="wf"><input class="gin" id="wg" placeholder="Ton mot" autocomplete="off" enterkeyhint="done"><button class="btn" type="submit"><i class="ti ti-check"></i>Valider</button></form>${T.werr?`<p class="err">${esc(T.werr)}</p>`:''}`;
+  }else{
+    x=(p.ghost?`<div class="spr">${esc(p.n)} était <b>Fantôme</b> : il continue de parler, mais il ne vote plus et ne peut plus être éliminé.</div>`:'')+`<button class="btn" data-a="cont">Continuer<i class="ti ti-arrow-right"></i></button>`;
+  }
+  return gtop()+`<div class="stage"><p class="big" style="font-size:34px">${esc(p.n)} est éliminé</p><p class="lbl">Il était</p><span class="rb ${p.r}">${roleName(p.r)}</span>${x}</div>`;
+}
+function award(team,wi){
+  if(G.aw)return;G.aw=true;G.win=team;
+  if(C.o.pts!=='oui')return;
+  const add=(n,v)=>{C.scores[n]=(C.scores[n]||0)+v};
+  G.P.forEach((p,i)=>{
+    if(team==='civils'&&p.r==='civil')add(p.n,2);
+    if(team==='under'&&p.r==='under')add(p.n,10);
+    if(team==='white'&&p.r==='white'&&(wi==null||wi===i))add(p.n,6);
+    if(team==='imp'&&p.alive&&p.r==='under')add(p.n,10);
+    if(team==='imp'&&p.alive&&p.r==='white')add(p.n,6);
+  });
+  save();
+}
+function checkWin(){
+  const civ=G.P.filter(p=>p.r==='civil'&&p.alive).length,imp=G.P.filter(p=>p.r!=='civil'&&p.alive).length;
+  if(!imp){award('civils');V='rev';return}
+  if(civ<=1){award('imp');V='rev';return}
+  G.round++;G.msg='';nextStart();V='play';
+}
+function rev(){
+  const W={civils:['ti-users','Les civils gagnent','Tous les imposteurs ont été trouvés'],imp:['ti-spy','Les imposteurs gagnent','Il ne restait plus assez de civils'],under:['ti-spy','L\'infiltré gagne',''],white:['ti-ghost','Mr. White gagne',G.wn?esc(G.wn)+' a trouvé le mot':'']};
+  const li=p=>`<li class="${p.alive||p.ghost?'':'out'}">${esc(p.n)}${p.sp?`<em>${SP[p.sp].n}</em>`:''}</li>`;
+  const grp=(r,cls,t,w)=>{const ps=G.P.filter(p=>p.r===r);return ps.length?`<div class="grp ${cls}"><h3>${t}</h3><p class="gw">${w}</p><ul>${ps.map(li).join('')}</ul></div>`:''};
+  const sc=C.o.pts==='oui'?Object.entries(C.scores).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]):[];
+  const ask=!G.win&&C.o.pts==='oui'?`<p class="lbl" style="text-align:left;margin:4px 0 0">Qui a gagné ? (pour les points)</p><div class="wins"><button data-a="win" data-v="civils">Civils</button>${C.u?'<button data-a="win" data-v="under">Infiltrés</button>':''}${C.w?'<button data-a="win" data-v="white">Mr. White</button>':''}</div>`:'';
+  return gtop()+`${G.win?`<div class="ban"><i class="ti ${W[G.win][0]}"></i><b>${W[G.win][1]}</b>${W[G.win][2]?`<small>${W[G.win][2]}</small>`:''}</div>`:`<p class="big" style="font-size:32px;margin:8px 0 12px">Les rôles</p>`}
+   ${grp('civil','','Civils · leur mot','« '+esc(G.cw)+' »')}${grp('under','under','Infiltrés · leur mot','« '+esc(G.uw)+' »')}${grp('white','white','Mr. White','Sans mot')}
+   ${ask}
+   ${sc.length?`<div class="card" style="margin-top:6px"><h2><i class="ti ti-trophy"></i>Scores</h2>${sc.map(([k,v])=>`<div class="sc"><span>${esc(k)}</span><em>${v} pts</em></div>`).join('')}</div>`:''}
+   <div style="height:8px"></div><button class="btn" data-a="again"><i class="ti ti-refresh"></i>Partie suivante</button><button class="btn g" data-a="home"><i class="ti ti-home"></i>Accueil</button>`;
+}
+
+function R(){
+  const f={home,dist,play,vote,avote,tie,conf,elim,rev}[V];
+  app.innerHTML=f();
+  window.scrollTo(0,T.keep?(T.keepY||0):0);
+  T.keep=false;
+  const af=document.getElementById('addf');
+  if(af)af.addEventListener('submit',e=>{e.preventDefault();const inp=document.getElementById('pn');const v=inp.value.trim();
+    if(!v){T.perr='Écris un nom.'}else if(C.players.some(p=>p.toLowerCase()===v.toLowerCase())){T.perr='Ce nom est déjà pris.'}else{C.players.push(v);T.perr='';save()}
+    T.keep=true;T.keepY=window.scrollY;R();const n=document.getElementById('pn');if(n)n.focus()});
+  const ct=document.getElementById('ct');
+  if(ct)ct.addEventListener('input',()=>{C.custom=ct.value;save()});
+  ['dw','do'].forEach(id=>{const d=document.getElementById(id);if(d)d.addEventListener('toggle',()=>{T[id==='dw'?'oW':'oO']=d.open})});
+  const wf=document.getElementById('wf');
+  if(wf)wf.addEventListener('submit',e=>{e.preventDefault();const g=document.getElementById('wg').value;
+    if(!g.trim()){T.werr='Écris un mot d\'abord.';R();return}
+    if(norm(g)===norm(G.cw)){G.wn=G.P[G.sel].n;award('white',G.sel);V='rev'}else{G.wg='ko'}
+    T.werr='';R()});
+  const wg=document.getElementById('wg');if(wg)wg.addEventListener('input',()=>{if(T.werr){T.werr='';const e=document.querySelector('#wf + .err');if(e)e.remove()}});
+}
+function act(a,v){
+  const i=+v;
+  const stay=()=>{T.keep=true;T.keepY=window.scrollY};
+  switch(a){
+    case 'rm':C.players.splice(i,1);stay();break;
+    case 'up':if(i>0)[C.players[i-1],C.players[i]]=[C.players[i],C.players[i-1]];stay();break;
+    case 'dn':if(i<C.players.length-1)[C.players[i+1],C.players[i]]=[C.players[i],C.players[i+1]];stay();break;
+    case 'u+':C.u=Math.min(9,C.u+1);stay();break;
+    case 'u-':C.u=Math.max(0,C.u-1);stay();break;
+    case 'w+':C.w=Math.min(9,C.w+1);stay();break;
+    case 'w-':C.w=Math.max(0,C.w-1);stay();break;
+    case 'sp':C.sp[v]=!C.sp[v];stay();break;
+    case 'cat':C.cats=C.cats.includes(v)?C.cats.filter(x=>x!==v):[...C.cats,v];T.oW=true;stay();break;
+    case 'cust':C.useCustom=!C.useCustom;T.oW=true;stay();break;
+    case 'opt':{const[k,x]=v.split(':');C.o[k]=x;T.oO=true;stay();break}
+    case 'rs':T.rs=true;stay();break;
+    case 'rsN':T.rs=false;stay();break;
+    case 'rsY':C.scores={};T.rs=false;stay();break;
+    case 'start':if(err()){T.serr=true;stay()}else{T.serr=false;newGame()}break;
+    case 'q':T.q=true;break;
+    case 'qN':T.q=false;break;
+    case 'qY':G=null;T={};V='home';break;
+    case 'see':G.seen=true;break;
+    case 'hide':G.seen=false;G.i++;if(G.i>=G.P.length){nextStart();V='play'}break;
+    case 'fin':V='rev';break;
+    case 'vote':G.tal=null;G.msg='';if(C.o.end==='anonyme'){G.av={vs:voters(),k:0,seen:false,votes:{}};V='avote'}else V='vote';break;
+    case 'avsee':G.av.seen=true;break;
+    case 'av':{const A=G.av;A.votes[i]=(A.votes[i]||0)+1;A.k++;A.seen=false;
+      if(A.k>=A.vs.length){G.tal=A.votes;const mx=Math.max(...Object.values(A.votes));const top=Object.keys(A.votes).filter(k=>A.votes[k]===mx).map(Number);
+        if(top.length===1){G.sel=top[0];V='conf'}else{G.tie=top;G.tieN=mx;V='tie'}}
+      break}
+    case 'pick':G.sel=i;V='conf';break;
+    case 'back':V=C.o.end==='voix'&&V==='conf'?'vote':'play';break;
+    case 'prot':{G.gUsed=true;const g=G.P.find(x=>x.sp==='garde');G.round++;G.msg=g.n+' était le garde du corps : '+G.P[G.sel].n+' est sauvé !';nextStart();V='play';break}
+    case 'elim':{const p=G.P[G.sel];p.alive=false;if(p.sp==='fantome')p.ghost=true;G.wg=null;T.werr='';V='elim';break}
+    case 'wok':G.wn=G.P[G.sel].n;award('white',G.sel);V='rev';break;
+    case 'cont':checkWin();break;
+    case 'win':award(v);break;
+    case 'again':newGame();break;
+    case 'home':G=null;T={};V='home';break;
+    case 'hh':C.hideHint=true;stay();break;
+  }
+  save();R();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;e.preventDefault();act(b.dataset.a,b.dataset.v)});
+R();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
