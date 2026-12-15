@@ -349,7 +349,7 @@ function defaultRemind(date,time){
 const KEY='mochi-data-v1';
 let S={tasks:[],name:'',hideHint:false};
 try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);if(o&&Array.isArray(o.tasks))S=Object.assign(S,o)}}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Impossible d'enregistrer sur cet appareil")}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Impossible d'enregistrer sur cet appareil")}if(typeof schedulePush==='function')schedulePush()}
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* ========= Compréhension du texte ========= */
@@ -667,15 +667,14 @@ function rSet(){
   return `<h1 class="h1">Réglages</h1>
 <div class="card" style="margin-top:16px;display:flex;flex-direction:column;gap:14px">
 <div class="field"><label for="name">Ton prénom (pour que Mochi te salue)</label><input id="name" class="inp" value="${esc(S.name)}" autocomplete="given-name" placeholder="Optionnel"></div></div>
-<div class="card" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"><b style="font-size:16px">Rappels</b>
-<p class="sm">Quand l'appli est ouverte, Mochi t'affiche tes rappels à l'heure prévue.${perm!=='unsupported'?' Tu peux aussi autoriser les notifications.':''}</p>
-${perm==='default'?`<button class="btn dark" data-a="notif">${ic('bell',18,'#fff')}Autoriser les notifications</button>`:perm==='granted'?`<p class="sm" style="color:#2B9E86;font-weight:700">Notifications autorisées.</p>`:perm==='denied'?`<p class="sm">Notifications refusées : tu peux les réactiver dans Réglages › Notifications › Mochi.</p>`:''}
-<p class="sm">Pour un rappel qui sonne même appli fermée, ouvre une tâche datée et touche « Ajouter à mon calendrier » : l'alerte arrive dans le Calendrier de l'iPhone.</p></div>
+${notifCard()}
+<div class="card" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"><b style="font-size:16px">Calendrier de l'iPhone</b>
+<p class="sm">Tu peux aussi mettre une tâche datée dans le Calendrier de l'iPhone : ouvre-la et touche « Ajouter à mon calendrier ».</p></div>
 <div class="card" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"><b style="font-size:16px">Mes données</b>
-<p class="sm">Tes tâches restent sur ce téléphone, rien n'est envoyé ailleurs.</p>
+<p class="sm">Tes tâches restent sur ce téléphone.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn light" data-a="export">Sauvegarder</button><button class="btn light" data-a="import">Restaurer</button><button class="btn light" data-a="cleardone">Effacer les faites</button></div>
 <input type="file" id="importfile" accept="application/json,.json" class="sr" tabindex="-1"></div>
-<div class="empty" style="margin-top:22px">${mascot('perso',80,'happy','bob')}<p style="margin-top:6px">Mochi · version 1.1</p></div>`;
+<div class="empty" style="margin-top:22px">${mascot('perso',80,'happy','bob')}<p style="margin-top:6px">Mochi · version 1.2</p></div>`;
 }
 /* ========= Feuille d'ajout / modification ========= */
 function openSheet(draft){
@@ -809,6 +808,7 @@ ${r.repeat?`<div class="rline" style="background:#EEF7EA">${ic('repeat',20,'#3E7
 }
 /* ========= Rappels ========= */
 async function notify(t){
+  if(S.pushOn)return;
   try{if('Notification' in window&&Notification.permission==='granted'&&navigator.serviceWorker){const reg=await navigator.serviceWorker.getRegistration();if(reg)reg.showNotification('Mochi · '+C(t.cat).label,{body:t.title+' — '+dueLabel(t),icon:'icon-192.png',badge:'icon-192.png',tag:t.id})}}catch(e){}
 }
 function checkReminders(){
@@ -826,6 +826,84 @@ function showBanner(){
 <div style="flex:none">${mascot(t.cat,56,'wow','hop')}</div><div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:800;color:#B4442A;display:flex;align-items:center;gap:4px">${ic('bell',14,'#B4442A',2.4)}Rappel · ${c.label}</div><div style="font-size:15px;font-weight:800;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.title)}</div><div class="sub" style="font-size:12px">${esc(dueLabel(t))}</div>
 <div style="display:flex;gap:6px;margin-top:8px"><button class="btn dark" data-a="b-done" data-id="${t.id}" style="height:36px;font-size:13px;padding:0 12px">C'est fait</button><button class="btn light" data-a="b-later" data-id="${t.id}" style="height:36px;font-size:13px;padding:0 12px">Dans 1 h</button><button class="btn light" data-a="b-close" style="height:36px;font-size:13px;padding:0 12px">OK</button></div></div></div>`;
   requestAnimationFrame(()=>b.classList.add('on'));
+}
+/* ========= Notifications (serveur Mochi) ========= */
+const PUSH_URL=(window.MOCHI_PUSH_URL||'%%PUSH_URL%%').replace(/\/$/,'');
+const pushReady=()=>/^https?:\/\//.test(PUSH_URL);
+const pushSupported=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+function absLabel(s,time){const d=pYmd(s);return cap(JC[d.getDay()])+' '+(d.getDate()===1?'1er':d.getDate())+' '+MC[d.getMonth()]+(time?' à '+fmtTime(time):'')}
+function pushItems(){
+  const now=Date.now(),out=[];
+  for(const t of S.tasks){
+    if(t.done||!t.date)continue;const c=C(t.cat);
+    const add=(date,k,main)=>{
+      const tt=Object.assign({},t,{date});if(!main)tt.snoozeUntil=null;
+      const r=remindAt(tt);if(!r||r.getTime()<=now)return;
+      const atTime=String(t.remind)==='0'&&t.time&&!tt.snoozeUntil;
+      out.push({k,at:r.getTime(),title:'Mochi · '+c.label,body:atTime?"C'est l'heure : "+t.title:t.title+' — '+absLabel(date,t.time)});
+    };
+    add(t.date,t.id,true);
+    if(t.repeat){let cur=t.date;for(let i=0;i<60;i++){cur=ymd(nextOcc(t.repeat,cur));if(diffDays(cur)>45)break;add(cur,t.id+'@'+cur,false)}}
+  }
+  return out.sort((a,b)=>a.at-b.at).slice(0,500);
+}
+const u8=b=>{const s=b.replace(/-/g,'+').replace(/_/g,'/');const bin=atob(s+'==='.slice((s.length+3)%4));return Uint8Array.from(bin,c=>c.charCodeAt(0))};
+async function getSub(create){
+  const reg=await navigator.serviceWorker.ready;
+  let sub=await reg.pushManager.getSubscription();
+  if(!sub&&create){
+    const k=await fetch(PUSH_URL+'/vapid').then(r=>r.json());
+    sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(k.publicKey)});
+  }
+  return sub;
+}
+let pushT=null,pushBusy=false;
+function schedulePush(){if(!S.pushOn||!pushReady())return;clearTimeout(pushT);pushT=setTimeout(syncPush,1200)}
+async function syncPush(){
+  if(!S.pushOn||!pushReady()||!pushSupported())return false;
+  if(pushBusy){schedulePush();return false}
+  pushBusy=true;
+  try{
+    if(Notification.permission!=='granted'){S.pushOn=false;save();return false}
+    const sub=await getSub(true);
+    const r=await fetch(PUSH_URL+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:S.pushId,sub:sub.toJSON(),items:pushItems()})});
+    if(!r.ok)throw new Error('sync '+r.status);
+    S.pushSynced=Date.now();localStorage.setItem(KEY,JSON.stringify(S));return true;
+  }catch(e){return false}finally{pushBusy=false}
+}
+async function enablePush(){
+  if(!pushSupported()){toast("Ce téléphone ne permet pas les notifications ici");return}
+  let p=Notification.permission;
+  if(p==='default')p=await Notification.requestPermission();
+  if(p!=='granted'){render();toast('Notifications refusées');return}
+  if(!S.pushId)S.pushId=uid()+uid()+uid();
+  S.pushOn=true;save();
+  toast('Activation…');
+  const ok=await syncPush();
+  if(ok){await fetch(PUSH_URL+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:S.pushId})}).catch(()=>{});toast('Notifications activées ! Une notification test arrive.')}
+  else toast("Je n'arrive pas à joindre le serveur. Réessaie avec Internet.");
+  render();
+}
+async function disablePush(){
+  S.pushOn=false;save();
+  try{await fetch(PUSH_URL+'/unsub',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:S.pushId})});const sub=await getSub(false);if(sub)await sub.unsubscribe()}catch(e){}
+  toast('Notifications désactivées');render();
+}
+async function testPush(){
+  const ok=await syncPush();
+  const r=ok?await fetch(PUSH_URL+'/test',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:S.pushId})}).catch(()=>null):null;
+  toast(r&&r.ok?'Notification test envoyée !':"Le serveur n'a pas pu envoyer la notification");
+}
+function notifCard(){
+  let inner;
+  if(!pushReady())inner=`<p class="sm">Les notifications arrivent bientôt.</p>`;
+  else if(isIOS&&!STANDALONE)inner=`<p class="sm">Pour recevoir les notifications, installe d'abord Mochi sur ton écran d'accueil : touche ${ic('share',15,'#6E6280',2.2)} Partager en bas de Safari, puis « Sur l'écran d'accueil ». Ouvre ensuite Mochi depuis son icône et reviens ici.</p>`;
+  else if(!pushSupported())inner=`<p class="sm">Ce téléphone ne permet pas les notifications web. Sur iPhone, il faut iOS 16.4 ou plus récent.</p>`;
+  else if(Notification.permission==='denied')inner=`<p class="sm">Les notifications sont refusées. Pour les remettre : Réglages de l'iPhone › Notifications › Mochi › Autoriser les notifications. Puis reviens ici.</p>`;
+  else if(S.pushOn)inner=`<p class="sm" style="color:#2B9E86;font-weight:800">${ic('check',15,'#2B9E86',3)} Activées sur ce téléphone</p><p class="sm">Mochi t'envoie une notification à l'heure de chaque rappel, même quand l'appli est fermée.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn light" data-a="pushtest">Envoyer un test</button><button class="btn light" data-a="pushoff">Désactiver</button></div>`;
+  else inner=`<p class="sm">Reçois une notification à l'heure de chaque rappel, même quand l'appli est fermée.</p><button class="btn coral" data-a="pushon">${ic('bell',18,'#fff')}Activer les notifications</button>`;
+  return `<div class="card" style="margin-top:12px;display:flex;flex-direction:column;gap:10px"><b style="font-size:16px">Notifications</b>${inner}
+<p class="sm" style="font-size:12px">Pour envoyer les notifications, le titre et l'heure de tes rappels sont gardés sur ton petit serveur Mochi, rien d'autre.</p></div>`;
 }
 /* ========= Divers ========= */
 let toastT=null;
@@ -885,7 +963,9 @@ document.addEventListener('click',e=>{
   case 'calsel':U.calSel=v;{const d=pYmd(v);if(d.getMonth()!==U.cal.getMonth())U.cal=new Date(d.getFullYear(),d.getMonth(),1)}render();break;
   case 'calprev':U.cal=new Date(U.cal.getFullYear(),U.cal.getMonth()-1,1);render(true);break;
   case 'calnext':U.cal=new Date(U.cal.getFullYear(),U.cal.getMonth()+1,1);render(true);break;
-  case 'notif':if('Notification' in window)Notification.requestPermission().then(()=>render());break;
+  case 'pushon':enablePush();break;
+  case 'pushoff':disablePush();break;
+  case 'pushtest':testPush();break;
   case 'export':shareFile('mochi-sauvegarde-'+ymd(today())+'.json',JSON.stringify(S,null,1),'application/json');break;
   case 'import':$('#importfile').click();break;
   case 'cleardone':{const n=S.tasks.filter(t=>t.done).length;if(!n){toast('Aucune tâche faite à effacer');break}if(confirm('Effacer '+pl(n,'tâche')+' faite'+(n>1?'s':'')+' ?')){S.tasks=S.tasks.filter(t=>!t.done);save();toast('C\'est rangé !');render()}break}
@@ -910,7 +990,7 @@ document.addEventListener('click',e=>{
   case 'v-again':U.voice.step='idle';U.voice.err='';U.voice.res=null;renderVoice();if(U.voice.mode==='voice')startRec();break;
   case 'v-cat':U.voice.res.title=$('#vtitle').value;U.voice.res.cat=v;U.voice.res.catManual=true;renderVoice();break;
   case 'v-edit':{const r=Object.assign({},U.voice.res,{title:$('#vtitle').value});closeVoice();openSheet(r);break}
-  case 'v-ok':{const r=U.voice.res;r.title=$('#vtitle').value;const t=commitTask(r);if(t){closeVoice();toast('Ajouté dans '+C(t.cat).label+' !');if(U.tab==='tasks'&&U.filter!=='tout'&&U.filter!==t.cat)U.filter='tout';cheer();render();checkReminders()}break}
+  case 'v-ok':{const r=U.voice.res;r.title=$('#vtitle').value;const t=commitTask(r);if(t){closeVoice();toast('Ajouté dans '+C(t.cat).label+' !');if(t.remind!=='none'&&!S.pushOn&&!S.pushHinted&&pushReady()&&pushSupported()&&Notification.permission!=='denied'){S.pushHinted=true;save();setTimeout(()=>toast('Active les notifications dans Réglages pour être prévenu'),2400)}if(U.tab==='tasks'&&U.filter!=='tout'&&U.filter!==t.cat)U.filter='tout';cheer();render();checkReminders()}break}
   /* bannière */
   case 'b-done':toggleTask(id,null);break;
   case 'b-later':{const t=S.tasks.find(x=>x.id===id);if(t){t.snoozeUntil=Date.now()+36e5;t.notified=false;save()}U.queue=U.queue.filter(x=>x!==id);showBanner();toast('Je te le rappelle dans 1 h');break}
@@ -938,10 +1018,10 @@ document.addEventListener('change',e=>{
 let tx=null;
 document.addEventListener('touchstart',e=>{if(U.tab==='cal'&&e.target.closest('#calgrid'))tx=e.touches[0].clientX;else tx=null},{passive:true});
 document.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(Math.abs(dx)>60){U.cal=new Date(U.cal.getFullYear(),U.cal.getMonth()+(dx<0?1:-1),1);render(true)}},{passive:true});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkReminders();if(!U.sheet&&!U.voice)render()}});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){checkReminders();if(S.pushOn)syncPush();if(!U.sheet&&!U.voice)render()}});
 render(true);checkReminders();setInterval(checkReminders,20000);
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-window.__mochi={parseText,guessCat,mascot,icsFor,S:()=>S,U};
+if('serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').then(()=>{if(S.pushOn)syncPush()}).catch(()=>{});
+window.__mochi={parseText,guessCat,mascot,icsFor,pushItems,S:()=>S,U};
 </script>
 </body>
 </html>

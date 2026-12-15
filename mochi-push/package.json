@@ -1,0 +1,13 @@
+{
+  "name": "mochi-push",
+  "version": "1.0.0",
+  "description": "Serveur de notifications de Mochi (rappels à l'heure, même appli fermée)",
+  "scripts": {
+    "deploy": "wrangler deploy",
+    "dev": "wrangler dev"
+  },
+  "devDependencies": {
+    "wrangler": "^4.173.1"
+  },
+  "private": true
+}
