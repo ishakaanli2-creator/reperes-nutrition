@@ -10,3 +10,6 @@ class_name = "Scheduler"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Scheduler"]
+
+[ai]
+binding = "AI"

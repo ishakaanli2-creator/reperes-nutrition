@@ -19,6 +19,12 @@ function cors(req) {
 export default {
   async fetch(req, env) {
     if (req.method === 'OPTIONS') return new Response(null, { headers: cors(req) });
+    if (new URL(req.url).pathname === '/stt' && req.method === 'POST') {
+      const res = await stt(req, env);
+      const h = new Headers(res.headers);
+      for (const [k, v] of Object.entries(cors(req))) h.set(k, v);
+      return new Response(res.body, { status: res.status, headers: h });
+    }
     const stub = env.SCHED.get(env.SCHED.idFromName('main'));
     const res = await stub.fetch(req);
     const h = new Headers(res.headers);
@@ -26,6 +32,30 @@ export default {
     return new Response(res.body, { status: res.status, headers: h });
   },
 };
+
+function toB64(u8) {
+  let s = '';
+  for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+// Transcription de la voix (Workers AI, modèle Whisper) pour l'ajout vocal de Mochi.
+async function stt(req, env) {
+  const buf = new Uint8Array(await req.arrayBuffer());
+  if (!buf.length || buf.length > 5e6) return json({ error: 'audio' }, 400);
+  if (env.MOCK_STT) return json({ text: env.MOCK_STT, bytes: buf.length, type: req.headers.get('Content-Type') });
+  if (!env.AI) return json({ error: 'ia indisponible' }, 501);
+  try {
+    const r = await env.AI.run('@cf/openai/whisper-large-v3-turbo', { audio: toB64(buf), language: 'fr', task: 'transcribe', vad_filter: true });
+    return json({ text: String((r && r.text) || '').trim() });
+  } catch (e) {
+    try {
+      const r = await env.AI.run('@cf/openai/whisper', { audio: [...buf] });
+      return json({ text: String((r && r.text) || '').trim() });
+    } catch (e2) {
+      return json({ error: String((e2 && e2.message) || e2) }, 502);
+    }
+  }
+}
 
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json' } });
 const str = (v, n) => String(v == null ? '' : v).slice(0, n);

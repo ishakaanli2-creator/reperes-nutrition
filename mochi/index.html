@@ -674,7 +674,7 @@ ${notifCard()}
 <p class="sm">Tes tâches restent sur ce téléphone.</p>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn light" data-a="export">Sauvegarder</button><button class="btn light" data-a="import">Restaurer</button><button class="btn light" data-a="cleardone">Effacer les faites</button></div>
 <input type="file" id="importfile" accept="application/json,.json" class="sr" tabindex="-1"></div>
-<div class="empty" style="margin-top:22px">${mascot('perso',80,'happy','bob')}<p style="margin-top:6px">Mochi · version 1.3</p></div>`;
+<div class="empty" style="margin-top:22px">${mascot('perso',80,'happy','bob')}<p style="margin-top:6px">Mochi · version 1.4</p></div>`;
 }
 /* ========= Feuille d'ajout / modification ========= */
 function openSheet(draft){
@@ -732,11 +732,10 @@ function commitTask(d){
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 let rec=null,recTimer=null,recSilence=null,recGen=0;
 function openVoice(){
-  const typeFirst=!SR||S.voiceType;
-  U.voice={step:'idle',text:'',mode:typeFirst?'type':'voice',res:null,err:''};
+  U.voice={step:'idle',text:'',mode:voiceModeDefault(),res:null,err:''};
   renderVoice();$('#voice').classList.add('on');
 }
-function closeVoice(){stopRec(true);U.voice=null;$('#voice').classList.remove('on')}
+function closeVoice(){stopRec(true);stopRecording(true);U.voice=null;$('#voice').classList.remove('on')}
 function clearRecTimers(){clearTimeout(recTimer);clearTimeout(recSilence);recTimer=recSilence=null}
 function recFailed(msg){
   const v=U.voice;stopRec(true);if(!v)return;
@@ -775,6 +774,81 @@ function startRec(){
   recTimer=setTimeout(()=>{if(gen!==recGen||!U.voice||v.step!=='listening'||(v.text||'').trim())return;recFailed("Je n'entends rien avec le micro de Mochi. Utilise le micro du clavier : touche la case ci-dessous, puis le micro en bas à droite du clavier.")},7000);
 }
 function stopRec(abort){clearRecTimers();const r=rec;rec=null;if(r){try{r.onend=null;r.onerror=null;r.onresult=null;abort?r.abort():r.stop()}catch(e){}}}
+/* ========= Enregistrement de la voix (marche dans l'appli installée) ========= */
+const CAN_REC=!!(navigator.mediaDevices&&navigator.mediaDevices.getUserMedia&&window.MediaRecorder);
+let mrec=null,mstream=null,actx=null,recRAF=null,recMax=null;
+function voiceModeDefault(){
+  if(CAN_REC&&typeof pushReady==='function'&&pushReady())return 'rec';
+  if(SR&&!S.voiceType&&!(isIOS&&STANDALONE))return 'voice';
+  return 'type';
+}
+function stopLevels(){if(recRAF)cancelAnimationFrame(recRAF);recRAF=null;clearTimeout(recMax);recMax=null;if(actx){try{actx.close()}catch(e){}actx=null}}
+function stopRecording(cancel){
+  const v=U.voice;if(v&&cancel)v.cancel=true;
+  stopLevels();
+  if(mrec&&mrec.state!=='inactive'){try{mrec.stop()}catch(e){}}
+  else if(mstream){mstream.getTracks().forEach(t=>t.stop());mstream=null}
+}
+/* appelé directement par le toucher du bouton */
+function startRecording(){
+  const v=U.voice;if(!v)return;
+  stopRecording(true);
+  v.cancel=false;v.err='';v.text='';v.spoke=false;v.step='listening';renderVoice();
+  try{const AC=window.AudioContext||window.webkitAudioContext;actx=AC?new AC():null;if(actx&&actx.resume)actx.resume()}catch(e){actx=null}
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}}).then(stream=>{
+    if(!U.voice||U.voice!==v||v.cancel||v.step!=='listening'){stream.getTracks().forEach(t=>t.stop());return}
+    mstream=stream;
+    const type=['audio/mp4','audio/webm;codecs=opus','audio/webm','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+    const chunks=[];
+    try{mrec=type?new MediaRecorder(stream,{mimeType:type}):new MediaRecorder(stream)}catch(e){mrec=new MediaRecorder(stream)}
+    const rec=mrec;
+    rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+    rec.onstop=()=>{
+      stream.getTracks().forEach(t=>t.stop());if(mstream===stream)mstream=null;if(mrec===rec)mrec=null;
+      if(!U.voice||U.voice!==v||v.cancel)return;
+      const blob=new Blob(chunks,{type:rec.mimeType||type||'audio/mp4'});
+      if(v.noSpeech||blob.size<1500){v.step='idle';v.err="Je n'ai rien entendu. Touche le micro et parle tout de suite.";renderVoice();return}
+      transcribe(blob);
+    };
+    rec.start(250);
+    /* niveau sonore : fait bouger les vagues et arrête tout seul quand tu as fini de parler */
+    let an=null,data=null;
+    try{if(actx){const src=actx.createMediaStreamSource(stream);an=actx.createAnalyser();an.fftSize=1024;src.connect(an);data=new Uint8Array(an.fftSize)}}catch(e){an=null}
+    const t0=performance.now();let last=t0,peak=0;
+    const bars=()=>document.querySelectorAll('#voice .waves i');
+    const loop=()=>{
+      if(!U.voice||v.step!=='listening')return;
+      const now=performance.now();let rms=0;
+      if(an){an.getByteTimeDomainData(data);let s=0;for(let i=0;i<data.length;i++){const d=(data[i]-128)/128;s+=d*d}rms=Math.sqrt(s/data.length)}
+      peak=Math.max(peak,rms);
+      if(rms>0.035){if(!v.spoke){v.spoke=true;const el=$('#vtext');if(el)el.textContent='Je t\'écoute…'}last=now}
+      bars().forEach((b,i)=>{b.style.animation='none';const k=an&&peak>0?Math.min(1,0.18+rms*9*(0.6+((i*7)%5)/6)):0.35+0.3*Math.sin(now/180+i);b.style.transform='scaleY('+k.toFixed(2)+')'});
+      const levels=an&&(peak>0||now-t0<1200);
+      if(levels&&v.spoke&&now-last>1500){stopRecording(false);return}
+      if(levels&&!v.spoke&&now-t0>8000){v.noSpeech=true;stopRecording(false);return}
+      recRAF=requestAnimationFrame(loop);
+    };
+    v.noSpeech=false;recRAF=requestAnimationFrame(loop);
+    recMax=setTimeout(()=>{if(U.voice===v&&v.step==='listening')stopRecording(false)},20000);
+  }).catch(e=>{
+    stopLevels();if(!U.voice||U.voice!==v)return;
+    v.step='idle';v.mode='type';
+    v.err=e&&e.name==='NotAllowedError'?"Mochi n'a pas le droit d'utiliser le micro. Autorise-le quand l'iPhone te le demande, ou dicte avec le micro du clavier.":"Le micro ne démarre pas. Dicte plutôt avec le micro du clavier.";
+    renderVoice();
+  });
+}
+async function transcribe(blob){
+  const v=U.voice;if(!v)return;
+  v.step='thinking';renderVoice();
+  try{
+    const r=await fetch(PUSH_URL+'/stt',{method:'POST',headers:{'Content-Type':blob.type||'audio/mp4'},body:blob});
+    const j=await r.json().catch(()=>({}));
+    if(U.voice!==v||v.cancel)return;
+    const t=(j.text||'').trim();
+    if(r.ok&&t){finishVoice(t);return}
+    v.step='idle';v.err=r.ok?"Je n'ai pas compris. Réessaie en parlant bien près du téléphone.":"Le serveur n'a pas pu écouter. Réessaie dans un instant, ou dicte avec le clavier.";renderVoice();
+  }catch(e){if(U.voice!==v)return;v.step='idle';v.err="Pas de connexion Internet : dicte avec le micro du clavier.";renderVoice()}
+}
 function finishVoice(text){
   const v=U.voice;if(!v)return;
   const r=parseText(text);
@@ -792,7 +866,7 @@ function renderVoice(){
   if(v.step==='idle'){
     h+=`<div style="margin-top:20px;width:100%;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center" class="enter">
 <h2 style="font-size:22px;font-weight:800">${v.err?'Oups !':"Je t'écoute quand tu veux !"}</h2>
-<p style="font-size:14px;color:#C3BBDD;line-height:1.5">${v.err?esc(v.err):(v.mode==='voice'?'Touche le micro et dis par exemple :':'Écris ta tâche comme tu la dirais :')}</p>`;
+<p style="font-size:14px;color:#C3BBDD;line-height:1.5">${v.err?esc(v.err):(v.mode!=='type'?'Touche le micro et dis par exemple :':'Écris ta tâche comme tu la dirais :')}</p>`;
     if(v.mode==='type'||v.err){
       h+=`<div style="width:100%;margin-top:4px;font-size:13px;font-weight:700;color:#FFD9CC;text-align:left;display:flex;align-items:center;gap:6px">${ic('mic',16,'#FFD9CC',2.4)}Touche la case, puis le micro du clavier et parle</div><div style="display:flex;gap:8px;width:100%"><input id="vinput" class="inp" style="background:#fff;color:#241B3A;border-color:transparent" placeholder="Dicte ou écris ta tâche" autocomplete="off" autocorrect="on" enterkeyhint="send"><button class="btn coral" data-a="v-send" style="flex:none;padding:0 16px">OK</button></div>`;
     }
@@ -804,8 +878,10 @@ function renderVoice(){
 ${v.help?`<div class="vex" style="line-height:1.55;font-size:13px;text-align:left"><b>Quand :</b> aujourd'hui, demain, après-demain, jeudi, jeudi prochain, le 18, le 18 décembre, le 18/12, ce soir, demain matin, ce week-end, la semaine prochaine, fin du mois, dans 3 jours, dans 2 heures.<br><b>Heure :</b> à 15 h, 15 h 30, 8 h et demie, à 8 h du soir, midi.<br><b>Rappel :</b> 30 minutes avant, 1 h avant, une demi-heure avant, 2 jours avant, une semaine avant, la veille, la veille à 20 h, le jour même, avec un rappel à 18 h, rappel dans 10 minutes, sans rappel. « Rappelle-moi de… » met le rappel à l'heure dite.<br><b>Répéter :</b> tous les jours, tous les soirs, en semaine, tous les mardis, chaque lundi et jeudi, tous les week-ends, toutes les semaines, tous les 2 jours, le 5 de chaque mois, tous les mois, tous les ans.<br><b>Catégorie :</b> devinée toute seule, ou dis « dans courses », « pour le travail », « à la maison »…</div>`:''}</div>`;
   }else if(v.step==='listening'){
     h+=`<div style="margin-top:24px;width:100%;display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center"><span style="font-size:13px;font-weight:800;color:#FF9A7A;letter-spacing:1px">J'ÉCOUTE…</span>
-<p id="vtext" style="font-size:21px;font-weight:700;line-height:1.4;min-height:60px">${v.text?'« '+esc(v.text)+' »':'Parle maintenant…'}</p>
+<p id="vtext" style="font-size:21px;font-weight:700;line-height:1.4;min-height:60px">${v.text?'« '+esc(v.text)+' »':'Parle maintenant…'}</p>${v.mode==='rec'?'<p style="font-size:13px;color:#C3BBDD;margin-top:-8px">Je m\'arrête tout seul quand tu as fini.</p>':''}
 <div class="waves">${[18,30,44,26,38,48,22,40,34,46,24,36,28,16].map((x,i)=>`<i style="height:${x}px;animation-duration:${.7+(i%4)*.15}s;animation-delay:${i*.06}s"></i>`).join('')}</div></div>`;
+  }else if(v.step==='thinking'){
+    h+=`<div style="margin-top:28px;width:100%;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center" class="enter"><span style="font-size:13px;font-weight:800;color:#FFD9CC;letter-spacing:1px">JE RÉFLÉCHIS…</span><div class="waves">${[0,1,2,3,4].map(i=>`<i style="height:14px;width:14px;border-radius:7px;animation-duration:.9s;animation-delay:${i*.12}s"></i>`).join('')}</div></div>`;
   }else{
     const r=v.res,c=C(r.cat);
     h+=`${v.heard?`<p style="margin-top:12px;font-size:13px;color:#C3BBDD;text-align:center;line-height:1.4">Tu as dit : « ${esc(v.heard)} »</p>`:''}<div class="rcard" style="margin-top:10px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="padding:6px 12px;border-radius:12px;font-size:13px;font-weight:800;background:${c.base}">${c.label}</span><span style="font-size:12px;font-weight:700;color:#6B6280">${r.catManual?'choisie':'devinée par Mochi'}</span></div>
@@ -820,10 +896,14 @@ ${r.repeat?`<div class="rline" style="background:#EEF7EA">${ic('repeat',20,'#3E7
   }
   h+=`<div style="flex:1;min-height:16px"></div><div class="vfoot">`;
   if(v.step==='result')h+=`<div style="display:flex;gap:10px;width:100%"><button class="btn" data-a="v-again" style="flex:1;background:var(--night2);color:#fff;height:58px;padding:0 12px">${ic('mic',20,'#fff')}Redire</button><button class="btn coral" data-a="v-ok" style="flex:1.6;height:58px;font-size:16px;padding:0 12px;white-space:nowrap">${ic('check',20,'#fff',3)}Ajouter !</button></div>`;
+  else if(v.mode==='rec'){
+    if(v.step!=='thinking')h+=`<button class="vmic" data-a="v-mic" aria-label="${v.step==='listening'?'Terminer':'Parler'}" style="background:${v.step==='listening'?'#FF7A59':'#4A3F7A'}">${ic('mic',32,'#fff',2.4)}</button><span style="font-size:13px;font-weight:700;color:#C3BBDD">${v.step==='listening'?'Touche pour terminer':'Touche et parle'}</span>`;
+    if(v.step==='idle')h+=`<button class="linkbtn" data-a="v-type" style="color:#C3BBDD">Dicter avec le clavier plutôt</button>`;
+  }
   else if(v.mode==='voice'){
     h+=`<button class="vmic" data-a="v-mic" aria-label="${v.step==='listening'?'Terminer':'Parler'}" style="background:${v.step==='listening'?'#FF7A59':'#4A3F7A'}">${ic('mic',32,'#fff',2.4)}</button><span style="font-size:13px;font-weight:700;color:#C3BBDD">${v.step==='listening'?'Touche pour terminer':'Touche pour parler'}</span>`;
     if(v.step==='idle'&&!v.err)h+=`<button class="linkbtn" data-a="v-type" style="color:#C3BBDD">Dicter avec le clavier plutôt</button>`;
-  }else if(SR&&v.step==='idle')h+=`<button class="linkbtn" data-a="v-retry" style="color:#C3BBDD">Réessayer le micro de Mochi</button>`;
+  }else if(v.step==='idle'&&(CAN_REC&&pushReady()||SR))h+=`<button class="linkbtn" data-a="v-retry" style="color:#C3BBDD">Réessayer le micro de Mochi</button>`;
   h+=`</div>`;
   $('#voice').innerHTML=h;
   if(v.mode==='type'&&v.step==='idle'){const i=$('#vinput');if(i)setTimeout(()=>i.focus(),250)}
@@ -1004,13 +1084,14 @@ document.addEventListener('click',e=>{
   /* voix */
   case 'voice':openVoice();break;
   case 'v-close':closeVoice();break;
-  case 'v-mic':if(U.voice.step==='listening'){const t=(U.voice.text||'').trim();stopRec(true);if(t)finishVoice(t);else{U.voice.step='idle';renderVoice()}}else{U.voice.err='';startRec()}break;
-  case 'v-retry':S.voiceType=false;S.voiceFails=0;save();U.voice.mode='voice';U.voice.err='';startRec();break;
+  case 'v-mic':if(U.voice.mode==='rec'){if(U.voice.step==='listening')stopRecording(false);else if(U.voice.step==='idle')startRecording();break}
+    if(U.voice.step==='listening'){const t=(U.voice.text||'').trim();stopRec(true);if(t)finishVoice(t);else{U.voice.step='idle';renderVoice()}}else{U.voice.err='';startRec()}break;
+  case 'v-retry':S.voiceType=false;S.voiceFails=0;save();U.voice.err='';if(CAN_REC&&pushReady()){U.voice.mode='rec';startRecording()}else{U.voice.mode='voice';startRec()}break;
   case 'v-type':stopRec(true);U.voice.step='idle';U.voice.mode='type';U.voice.err='';renderVoice();setTimeout(()=>{const i=$('#vinput');if(i)i.focus()},50);break;
   case 'v-send':{const i=$('#vinput');if(i&&i.value.trim())finishVoice(i.value);break}
   case 'v-ex':stopRec(true);finishVoice(v);break;
   case 'v-help':U.voice.help=!U.voice.help;renderVoice();break;
-  case 'v-again':U.voice.step='idle';U.voice.err='';U.voice.res=null;renderVoice();if(U.voice.mode==='voice')startRec();break;
+  case 'v-again':U.voice.step='idle';U.voice.err='';U.voice.res=null;renderVoice();if(U.voice.mode==='voice')startRec();else if(U.voice.mode==='rec')startRecording();break;
   case 'v-cat':U.voice.res.title=$('#vtitle').value;U.voice.res.cat=v;U.voice.res.catManual=true;renderVoice();break;
   case 'v-edit':{const r=Object.assign({},U.voice.res,{title:$('#vtitle').value});closeVoice();openSheet(r);break}
   case 'v-ok':{const r=U.voice.res;r.title=$('#vtitle').value;const t=commitTask(r);if(t){closeVoice();toast('Ajouté dans '+C(t.cat).label+' !');if(t.remind!=='none'&&!S.pushOn&&!S.pushHinted&&pushReady()&&pushSupported()&&Notification.permission!=='denied'){S.pushHinted=true;save();setTimeout(()=>toast('Active les notifications dans Réglages pour être prévenu'),2400)}if(U.tab==='tasks'&&U.filter!=='tout'&&U.filter!==t.cat)U.filter='tout';cheer();render();checkReminders()}break}
