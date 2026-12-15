@@ -1,0 +1,16 @@
+{
+  "name": "Mochi – ma to-do",
+  "short_name": "Mochi",
+  "description": "Ta to-do list avec Mochi, la mascotte qui change de tenue selon la catégorie. Ajout à la voix, échéances et rappels.",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FFF7EE",
+  "theme_color": "#FFF7EE",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
