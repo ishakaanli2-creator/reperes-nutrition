@@ -55,6 +55,10 @@ td:first-child,th:first-child{position:sticky;left:0;background:var(--paper);pad
 #fan{position:relative;height:188px;transform-origin:50% 160%;animation:sway 5s ease-in-out infinite}@keyframes sway{0%,100%{transform:rotate(-1.6deg)}50%{transform:rotate(1.6deg) translateY(-4px)}}#fan i{position:absolute;left:50%;top:26px;width:82px;height:116px;margin-left:-41px;border-radius:11px;background:var(--paper);box-shadow:0 0 0 1px rgba(0,0,0,.16),-2px 3px 7px rgba(0,0,0,.25);transform-origin:50% 230%;transform:rotate(var(--r));font:400 21px/1 "Lilita One";text-align:left;color:var(--ink);padding:7px 0 0 7px}
 #fan .c{display:block;width:16px;height:16px;margin-top:2px}#fan .m{position:absolute;right:9px;bottom:10px;width:46px;height:46px}
 .deal2{display:inline-flex;align-items:center;gap:12px;text-align:left;font-weight:700;font-size:17px;line-height:1.2}.deal2 .big{font-size:62px;line-height:.9}
+#who{display:flex;padding:0;overflow:hidden;width:100%;text-align:left;border-radius:22px;background:var(--paper);margin-top:16px;box-shadow:0 5px 0 rgba(0,0,0,.28);min-height:74px}#who:active{box-shadow:0 0 0 rgba(0,0,0,.28)}
+#who>span{flex:1;display:flex;align-items:center;gap:10px;padding:12px 14px}#who>span+span{background:var(--gold)}#who svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#who small{display:block;font-size:14px;font-weight:700;line-height:1.2}#who b{display:block;font:400 21px/1.1 "Lilita One";overflow-wrap:anywhere}
+#who .mx{animation:mix 2.6s ease-in-out infinite}@keyframes mix{0%,60%,100%{transform:none}70%{transform:rotate(-16deg)}80%{transform:rotate(14deg)}90%{transform:rotate(-8deg)}}#who .go{animation:nudge 1.3s ease-in-out infinite}@keyframes nudge{50%{transform:translateX(5px)}}
+.hint{text-align:center;color:#fff;font-size:14px;margin:11px 0 0}#wv{font-size:21px;font-weight:700;margin-top:14px;padding:0 20px;overflow-wrap:anywhere;max-width:100vw}
 #win .crown{width:130px;height:130px;filter:drop-shadow(0 0 22px var(--gold))}#win .big{font-size:44px;line-height:1.05;overflow-wrap:anywhere}
 .fly{position:fixed;z-index:8;width:44px;height:62px;margin:-31px -22px;border-radius:8px;background:#fff;box-shadow:0 3px 9px rgba(0,0,0,.35);display:grid;place-items:center;font:400 18px "Lilita One";pointer-events:none}
 @media(max-width:350px){h1{font-size:32px}}
@@ -66,6 +70,7 @@ td:first-child,th:first-child{position:sticky;left:0;background:var(--paper);pad
 <div id="setup" hidden>
  <div class="top"><h1 id="st">Qui joue ?</h1><svg class="crown" aria-hidden="true"><use href="#cr"/></svg></div>
  <p id="sp" class="sub">De 2 à 7 joueurs.</p>
+ <p id="so" class="sub">Mets-les dans l'ordre autour de la table, dans le sens horaire. Le premier mélange, le deuxième commence.</p>
  <section><div id="names"></div><button id="add" class="wide">Ajouter un joueur</button>
  <div class="err" id="serr" aria-live="polite"></div><button id="go" class="main">Commencer la partie</button></section>
 </div>
@@ -73,6 +78,7 @@ td:first-child,th:first-child{position:sticky;left:0;background:var(--paper);pad
 <div id="game" hidden>
  <div class="top"><div><h1 id="m"></h1><p id="s" class="sub"></p></div><svg class="crown" aria-hidden="true"><use href="#cr"/></svg></div>
  <section id="deal"><div id="fan" aria-hidden="true"></div><div class="deal2"><span class="big" id="dn"></span><span>cartes de départ<br>par joueur</span></div></section>
+ <div id="turn"><button id="who" aria-describedby="hint"><span><svg class="mx" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c2 0 3.300-1.600 4.400-3.600M13.600 9.600C14.500 8 15.600 7 17 7h4M18.500 4 21.500 7l-3 3M18.500 14l3 3-3 3"/></svg><span><small>Mélange</small><b id="wm"></b></span></span><span><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg><span><small>Commence</small><b id="wb"></b></span></span></button><p class="hint" id="hint">Ce n'est pas le bon ? Touche pour passer au suivant.</p></div>
  <section id="win" hidden><svg class="crown" id="wc" aria-hidden="true"><use href="#cr"/></svg><div class="big" id="wn"></div></section>
  <section id="entry"><h2 id="et"></h2><div id="rows"></div><div id="count"></div>
   <div class="err" id="err" aria-live="polite"></div><button id="ok" class="main"></button><button id="cancel" class="wide">Annuler la correction</button></section>
@@ -82,7 +88,7 @@ td:first-child,th:first-child{position:sticky;left:0;background:var(--paper);pad
  <section><div class="two"><button id="ren">Changer les noms</button><button id="new">Nouvelle partie</button></div>
   <div id="ask" hidden><p>Effacer les scores et recommencer avec les mêmes joueurs ?</p><div class="two"><button id="no">Non</button><button id="yes" class="main" style="font-size:17px">Oui, recommencer</button></div></div></section>
 </div>
-</main><div id="wipe" hidden><i></i><div id="wk"></div><div id="wt"></div><div id="wu"></div></div><canvas id="fx" aria-hidden="true"></canvas>
+</main><div id="wipe" hidden><i></i><div id="wk"></div><div id="wt"></div><div id="wu"></div><div id="wv"></div></div><canvas id="fx" aria-hidden="true"></canvas>
 <script>
 {
 const KEY='cinq-rois-v1',$=i=>document.getElementById(i);
@@ -105,6 +111,8 @@ const blank=()=>S.P.map(()=>'');
 const valid=x=>x&&Array.isArray(x.P)&&x.P.length>=2&&Array.isArray(x.R)&&Array.isArray(x.v)&&x.R.every(r=>r.length===x.P.length);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const wild=()=>(S.ed>=0?S.ed:S.R.length)+3;
+// m0 : qui mélange à la manche 1 ; ensuite on avance d'un joueur par manche, sens horaire
+const mixer=()=>((S.m0|0)+wild()-3)%S.P.length,opener=()=>(mixer()+1)%S.P.length;
 const total=i=>S.R.reduce((a,r)=>a+r[i],0);
 const closePad=()=>{cur=-1;hist=[];$('err').textContent=''};
 const again=(e,c)=>{e.classList.remove(c);void e.offsetWidth;e.classList.add(c)};
@@ -136,13 +144,15 @@ function wipe(btn,then){
  const over=S.R.length>=11,w=wild(),k=over?4:(w-3)%5,q=btn.getBoundingClientRect(),x=q.x+q.width/2,y=q.y+q.height/2,D=Math.hypot(innerWidth,innerHeight)*2.300,W=$('wipe'),f=(a,b,o)=>a.animate(b,{fill:'both',...o});
  $('wk').innerHTML=over?'<svg class="crown"><use href="#cr"/></svg>':(IDX[w]||w)+suit(k,'');
  $('wt').textContent=over?'Partie terminée':'Manche '+(w-2);$('wu').textContent=over?'':`${w} cartes, les ${PLUR[w]||w} sont jokers`;
+ $('wv').textContent=over?'':`${S.P[mixer()]} mélange, ${S.P[opener()]} commence`;
  W.style.setProperty('--c',SUIT[k][3]);W.hidden=false;
  const A=[f(W,[0,.12,.4,1].map((p,i)=>({clipPath:starAt(x,y,D*p,i*.35),offset:[0,.35,.65,1][i]})),{duration:480,easing:'ease-in'}),
   f($('wk'),[{transform:'perspective(700px) translateY(260px) rotateY(-540deg) scale(.3)'},{transform:'perspective(700px) translateY(-14px) rotateY(18deg) scale(1.120)',offset:.75},{transform:'perspective(700px)'}],{duration:760,delay:300,easing:'cubic-bezier(.2,.8,.3,1)'}),
   f($('wt'),[{transform:'scale(2.800)',opacity:0},{transform:'scale(.9)',opacity:1,offset:.7},{transform:'none',opacity:1}],{duration:340,delay:620,easing:'ease-in'}),
-  f($('wu'),[{transform:'translateY(24px)',opacity:0},{transform:'none',opacity:1}],{duration:260,delay:900})];
+  f($('wu'),[{transform:'translateY(24px)',opacity:0},{transform:'none',opacity:1}],{duration:260,delay:900}),
+  f($('wv'),[{transform:'translateY(24px)',opacity:0},{transform:'none',opacity:1}],{duration:260,delay:1020})];
  let shut=0;
- const T=[setTimeout(()=>{dealLag=1150;then();dealLag=0;then=null},500),setTimeout(()=>burst(innerWidth/2,innerHeight/2-20,46,13),880),setTimeout(()=>close(),1650)];
+ const T=[setTimeout(()=>{dealLag=1600;then();dealLag=0;then=null},500),setTimeout(()=>burst(innerWidth/2,innerHeight/2-20,46,13),880),setTimeout(()=>close(),2100)];
  const close=()=>{if(shut)return;shut=1;T.forEach(clearTimeout);if(then){then();then=null}
   f(W,[{clipPath:`circle(${D/2}px at 50% 230px)`},{clipPath:'circle(0px at 50% 230px)'}],{duration:430,easing:'cubic-bezier(.6,0,.3,1)'});
   setTimeout(()=>{W.hidden=true;W.getAnimations().concat(A).forEach(a=>a.cancel());busy=0;if(over)party()},430)};
@@ -161,6 +171,7 @@ function drawSetup(){
  $('st').textContent=mid?'Changer les noms':'Qui joue ?';
  $('sp').textContent=mid?'Les scores sont gardés.':'De 2 à 7 joueurs.';
  $('go').textContent=mid?'Enregistrer':'Commencer la partie';
+ $('so').hidden=mid;
  $('add').hidden=mid||S.P.length>=7;
  $('names').innerHTML=S.P.map((p,i)=>`<div class="row"><input id="n${i}" class="n" maxlength="16" autocomplete="off" aria-label="Nom du joueur ${i+1}" placeholder="Joueur ${i+1}" value="${esc(p)}">${!mid&&S.P.length>2?`<button data-del="${i}" aria-label="Retirer le joueur ${i+1}">Retirer</button>`:''}</div>`).join('');
 }
@@ -188,7 +199,7 @@ function drawGame(){
  const o=S.P.map((p,i)=>[p,total(i),i]).sort((a,b)=>a[1]-b[1]),win=o.filter(x=>x[1]===o[0][1]).map(x=>esc(x[0]));
  $('m').textContent=fix?`Correction manche ${S.ed+1}`:over?'Partie terminée':`Manche ${S.R.length+1} sur 11`;
  $('s').innerHTML=done?`${win.join(' et ')} ${win.length>1?'gagnent':'gagne'} avec ${o[0][1]} point${o[0][1]>1?'s':''}`:`${w} cartes, les ${PLUR[w]||w} sont jokers`;
- $('entry').hidden=$('deal').hidden=done;$('win').hidden=!done;$('dn').textContent=w;$('wn').innerHTML=win.join(' et ');
+ $('entry').hidden=$('deal').hidden=$('turn').hidden=done;$('wm').textContent=S.P[mixer()];$('wb').textContent=S.P[opener()];$('who').setAttribute('aria-label',`${S.P[mixer()]} mélange, ${S.P[opener()]} commence`);$('win').hidden=!done;$('dn').textContent=w;$('wn').innerHTML=win.join(' et ');
  const key=done?'fin':'m'+w;
  if(key!==shown){shown=key;paint(done?4:(w-3)%5);
   if(!done)fan(w);
@@ -237,13 +248,14 @@ $('ok').onclick=()=>{
  if(S.ed>=0){S.R[S.ed]=r;S.ed=-1;S.v=S.d;S.d=[]}else{S.R.push(r);S.v=blank()}
  closePad();save();const f=()=>{top0();draw()};fix?f():wipe($('ok'),f);
 };
+$('who').onclick=()=>{S.m0=((S.m0|0)+1)%S.P.length;drawGame();save();again($('wm'),'bump');again($('wb'),'bump')};
 $('cancel').onclick=()=>{S.ed=-1;S.v=S.d;S.d=[];closePad();draw()};
 $('tab').onclick=e=>{const b=e.target.closest('[data-ed]');if(!b)return;if(S.ed<0)S.d=S.v;S.ed=+b.dataset.ed;S.v=S.R[S.ed].map(String);closePad();top0();draw()};
 $('undo').onclick=()=>{if(!S.R.length)return;S.v=S.R.pop().map(String);closePad();top0();draw()};
 $('ren').onclick=()=>{S.view='setup';top0();draw()};
 $('new').onclick=()=>{$('ask').hidden=false;$('no').focus()};
 $('no').onclick=()=>{$('ask').hidden=true};
-$('yes').onclick=()=>{bits=[];S.R=[];S.ed=-1;S.d=[];S.v=blank();S.view='setup';prev=null;$('ask').hidden=true;closePad();top0();draw()};
+$('yes').onclick=()=>{bits=[];S.R=[];S.m0=0;S.ed=-1;S.d=[];S.v=blank();S.view='setup';prev=null;$('ask').hidden=true;closePad();top0();draw()};
 
 const start=d=>{let x=d;if(!valid(x))try{x=JSON.parse(localStorage.getItem(KEY))}catch(e){x=null}if(valid(x))S=x;draw()};
 start();
